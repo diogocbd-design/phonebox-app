@@ -8,6 +8,7 @@ const sdimport = require('./sdimport');
 const phonebox = require('./phonebox');
 const tasks = require('./tasks');
 const battery = require('./battery');
+const weather = require('./weather');
 
 // O app se chama "PhoneBox". As configurações dele ficam em %APPDATA%\PhoneBox App, separadas das do
 // programa PhoneBox em si (%APPDATA%\PhoneBox), que não podem ser misturadas.
@@ -385,6 +386,10 @@ function updateTrayMenu() {
       { label: 'Atualizar agora', click: () => tasks.syncNow().then(r => { if (tray) tray.setToolTip('Virtual Deck — tarefas: ' + r.msg); }) },
       { label: 'Configurar link…', click: openEditor }
     ] },
+    { label: 'Clima', submenu: [
+      { label: 'Atualizar agora', click: () => weather.syncNow().then(r => { if (tray) tray.setToolTip(('Virtual Deck — ' + r.msg).slice(0, 127)); }) },
+      { label: 'Trocar a cidade…', click: () => shell.openExternal(phonebox.SETTINGS_URL) }
+    ] },
     { label: 'Baterias', submenu: [
       { label: 'Atualizar agora', click: () => battery.syncNow().then(r => { if (tray) tray.setToolTip(('Virtual Deck — ' + r.msg).slice(0, 127)); }) }
     ] },
@@ -560,6 +565,7 @@ app.whenReady().then(() => {
   }
   tasks.start({ getConfig: () => config });
   battery.start();
+  weather.start();
   tray = new Tray(nativeImage.createFromPath(phonebox.appIcon()).resize({ width: 16, height: 16 }));
   tray.setToolTip('Virtual Deck');
   tray.on('click', () => phonebox.openApp());

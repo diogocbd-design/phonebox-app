@@ -1,0 +1,48 @@
+<!-- Bloco "Clima agora" do Virtual Deck (estilo Alexa). Dados do push "clima" (o app busca no MET Norway). -->
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; color: #fff; font-family: system-ui, Segoe UI, Roboto, sans-serif; overflow: hidden; }
+  body { background: linear-gradient(160deg, #3a7bd5 0%, #2b5f9e 55%, #1f3f6e 100%); border-radius: 0; padding: 4vmin 5vmin; display: flex; flex-direction: column; gap: 2vmin; }
+  body.noite { background: linear-gradient(160deg, #1e2a4a 0%, #16203a 60%, #0e1526 100%); }
+  .top { display: flex; justify-content: space-between; align-items: baseline; font-size: clamp(10px, 4.2vmin, 15px); opacity: .9; }
+  .main { flex: 1; display: flex; align-items: center; gap: 4vmin; min-height: 0; }
+  .ico { font-size: clamp(30px, 22vmin, 110px); line-height: 1; filter: drop-shadow(0 4px 10px rgba(0,0,0,.25)); }
+  .temp { font-size: clamp(28px, 24vmin, 120px); font-weight: 300; line-height: 1; }
+  .temp sup { font-size: .4em; vertical-align: top; }
+  .desc { font-size: clamp(12px, 5.5vmin, 22px); font-weight: 600; }
+  .mm { font-size: clamp(10px, 3.8vmin, 14px); opacity: .85; margin-top: .6vmin; }
+  .side { margin-left: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 1.6vmin; }
+  .chip { background: rgba(255,255,255,.14); border-radius: 2.4vmin; padding: 1.4vmin 2.4vmin; min-width: 16vmin; }
+  .chip b { display: block; font-size: clamp(11px, 4.6vmin, 18px); }
+  .chip span { font-size: clamp(8px, 2.8vmin, 11px); letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
+  .horas { display: flex; gap: 1.4vmin; background: rgba(255,255,255,.12); border-radius: 3vmin; padding: 1.6vmin; }
+  .h { flex: 1; text-align: center; font-size: clamp(9px, 3.4vmin, 13px); }
+  .h .i { font-size: clamp(14px, 6vmin, 26px); display: block; margin: .6vmin 0; }
+  .h:first-child { background: rgba(255,255,255,.18); border-radius: 2vmin; }
+  .vazio { margin: auto; opacity: .8; font-size: 14px; }
+  @media (max-aspect-ratio: 1/1) { .side { display: none; } }
+  @media (max-height: 170px) { .horas { display: none; } }
+</style>
+<div id="app"><div class="vazio">Carregando o clima…</div></div>
+<script>
+  const app = document.getElementById('app');
+  function draw(c) {
+    const a = c.atual, noite = /🌙/.test(a.icone) || new Date().getHours() >= 19 || new Date().getHours() < 6;
+    document.body.classList.toggle('noite', noite);
+    app.style.display = 'contents';
+    app.innerHTML = `
+      <div class="top"><span>${esc(c.cidade || '')}</span><span>${esc(a.desc)}</span></div>
+      <div class="main">
+        <div class="ico">${a.icone}</div>
+        <div><div class="temp">${a.temp}<sup>°C</sup></div>
+          <div class="mm">Máx ${a.max}° · Mín ${a.min}° · Sensação ${a.sensacao}°</div></div>
+        <div class="side">
+          <div class="chip"><span>Umidade</span><b>${a.umidade}%</b></div>
+          <div class="chip"><span>Vento</span><b>${a.vento} km/h</b></div>
+        </div>
+      </div>
+      <div class="horas">${(c.horas || []).slice(0, 6).map((h, k) => `<div class="h">${k ? h.h : 'Agora'}<span class="i">${h.icone}</span>${h.temp}°</div>`).join('')}</div>`;
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
+  phonebox.on('push', (p) => { const d = p && p.clima && p.clima.data; if (d && d.atual) draw(d); });
+</script>

@@ -222,6 +222,7 @@ async function openApp() {
   };
   ['moved', 'resized', 'maximize', 'unmaximize'].forEach(ev => appWin.on(ev, remember));
   appWin.on('closed', () => { appWin = null; });
+  appWin.on('page-title-updated', (e) => e.preventDefault()); // a página do painel se chama "PhoneBox"; a janela fica "Virtual Deck"
   appWin.once('ready-to-show', () => appWin.show());
   appWin.loadURL(loadingPage('Abrindo o Virtual Deck…'));
   loadInto(appWin.webContents);
