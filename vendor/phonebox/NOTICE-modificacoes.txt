@@ -1,0 +1,5 @@
+﻿Este pacote inclui o agente do PhoneBox (https://github.com/ersinkoc/phonebox), versao 0.10.3, licenca MIT (ver LICENSE-PhoneBox.txt).
+Modificacao: compilado a partir do codigo da tag v0.10.3 com duas mudancas em agent/PhoneBox.Agent:
+ - Program.cs: com o argumento --no-tray o agente nao cria o proprio icone na bandeja;
+ - UpdateService.cs: nesse modo ele nao se atualiza sozinho (o app PhoneBox cuida disso).
+

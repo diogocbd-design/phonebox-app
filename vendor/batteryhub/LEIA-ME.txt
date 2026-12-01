@@ -1,0 +1,3 @@
+BatteryHub 1.1.0 (Wireless Device Battery Monitor), de krisgfx9, sem modificações.
+Licença: GPL-3.0 (veja LICENSE.txt). Código-fonte: https://github.com/krisgfx9/Wireless-Device-Battery-Monitor
+O PhoneBox apenas executa "BatteryHub.exe --json" para ler as baterias e mostrar no painel.

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>PhoneBox — painel compacto</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0f16; user-select: none; font-family: "Segoe UI", system-ui, sans-serif; }
+  #bar { height: 30px; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 10px; -webkit-app-region: drag; color: #8b90a5; font-size: 11px; border-bottom: 1px solid rgba(255,255,255,.06); }
+  .grip { letter-spacing: 1px; opacity: .6; }
+  #title { flex: 1; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  button { -webkit-app-region: no-drag; background: transparent; border: 0; color: #8b90a5; height: 22px; min-width: 24px; padding: 0 6px; border-radius: 6px; cursor: pointer; font: inherit; font-size: 12px; }
+  button:hover { background: rgba(255,255,255,.08); color: #fff; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <span class="grip">⋮⋮</span>
+  <span id="title">PhoneBox</span>
+  <button id="toDeck" title="Voltar para os meus botões">▦ Botões</button>
+  <button id="reload" title="Recarregar o painel">↻</button>
+  <button id="settings" title="Configurar o PhoneBox (páginas e widgets)">⚙</button>
+  <button id="hide" title="Esconder">–</button>
+</div>
+<script src="panel.js"></script>
+</body>
+</html>

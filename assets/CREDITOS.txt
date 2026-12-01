@@ -1,0 +1,1 @@
+phonebox.ico: icone do PhoneBox (github.com/ersinkoc/phonebox), licenca MIT, Copyright (c) 2026 Ersin KOC.

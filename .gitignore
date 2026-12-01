@@ -1,0 +1,9 @@
+node_modules/
+dist/
+release/
+# cópia do código do PhoneBox original (baixe a tag v0.10.3, veja o README)
+agent-src/
+# binários de terceiros: baixados/compilados na hora de gerar o instalador (veja o README)
+vendor/phonebox/agent/
+vendor/batteryhub/*.exe
+*.log

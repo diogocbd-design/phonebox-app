@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'">
+<title>PhoneBox — botões</title>
+<link rel="stylesheet" href="keys.css">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; user-select: none; font-family: "Segoe UI", system-ui, sans-serif; }
+  #shell { position: absolute; inset: 0; border-radius: 16px; background: var(--deck-bg, #0d0f16); border: 1px solid rgba(255,255,255,.08); display: flex; flex-direction: column; overflow: hidden; }
+  #bar { height: 30px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 8px 0 10px; -webkit-app-region: drag; color: #8b90a5; font-size: 11px; }
+  #bar .grip { letter-spacing: 1px; opacity: .6; }
+  #crumb { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+  #bar button { -webkit-app-region: no-drag; background: transparent; border: 0; color: #8b90a5; width: 24px; height: 22px; border-radius: 6px; cursor: pointer; font-size: 13px; line-height: 1; display: grid; place-items: center; }
+  #bar button:hover { background: rgba(255,255,255,.08); color: #fff; }
+  #bar button[hidden] { display: none; }
+  #grid { flex: 1; display: grid; padding: 0 10px 10px; }
+  .key { cursor: pointer; transition: transform .06s ease, filter .12s ease; }
+  .key:hover { filter: brightness(1.15); }
+  .key:active, .key.pressed { transform: scale(.93); filter: brightness(.9); }
+  .key.empty { cursor: default; }
+  .key.empty:hover { filter: none; }
+  .key.empty:active { transform: none; }
+  .key.ok { box-shadow: 0 0 0 2px #34d399 inset; }
+  .key.err { box-shadow: 0 0 0 2px #f87171 inset; }
+  #toast { position: absolute; left: 10px; right: 10px; bottom: 10px; background: #3b1d24; color: #fecaca; font-size: 11px; padding: 6px 8px; border-radius: 8px; display: none; }
+</style>
+</head>
+<body>
+<div id="shell">
+  <div id="bar">
+    <span class="grip">⋮⋮</span>
+    <button id="back" title="Voltar" hidden>←</button>
+    <span id="crumb"></span>
+    <button id="prev" title="Página anterior" hidden>‹</button>
+    <button id="next" title="Próxima página" hidden>›</button>
+    <button id="toPanel" title="Mostrar o painel do PhoneBox">📱</button>
+    <button id="edit" title="Configurar botões">⚙</button>
+    <button id="hide" title="Esconder (volta pelo ícone na bandeja ou pelo atalho)">–</button>
+  </div>
+  <div id="grid"></div>
+  <div id="toast"></div>
+</div>
+<script src="common.js"></script>
+<script src="deck.js"></script>
+</body>
+</html>
