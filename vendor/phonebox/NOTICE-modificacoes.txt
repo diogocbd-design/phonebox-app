@@ -3,3 +3,4 @@ Modificacao: compilado a partir do codigo da tag v0.10.3 com duas mudancas em ag
  - Program.cs: com o argumento --no-tray o agente nao cria o proprio icone na bandeja;
  - UpdateService.cs: nesse modo ele nao se atualiza sozinho (o app PhoneBox cuida disso).
 
+ - settings.html: ao adicionar um widget numa pagina cheia, diminui os outros blocos para abrir espaco (Virtual Deck).

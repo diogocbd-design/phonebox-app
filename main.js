@@ -417,7 +417,7 @@ ipcMain.handle('config:get', () => config);
 ipcMain.handle('config:save', (_e, c) => {
   const oldShortcut = config.settings.toggleShortcut;
   // posição, tamanho do painel e modo de exibição são controlados pelas janelas, não pelo editor
-  for (const k of ['position', 'panelBounds', 'view', 'appBounds', 'appMaximized', 'tasks', 'startupAction', 'autostartConfigured', 'deckVisible']) c.settings[k] = config.settings[k];
+  for (const k of ['position', 'panelBounds', 'view', 'appBounds', 'appMaximized', 'tasks', 'startupAction', 'autostartConfigured', 'autostartWanted', 'agentBuild', 'deckVisible']) c.settings[k] = config.settings[k];
   config = c;
   saveConfig();
   applyDeckSettings();

@@ -13,8 +13,11 @@ const SETTINGS_URL = 'http://127.0.0.1:8765/';
 let win = null, view = null;
 let getConfig, saveConfig, onVisibility;
 
+// Desde a 3.1.1 o agente roda direto da pasta de instalação do app (resources\phonebox\agent), sem cópia:
+// copiar um exe de 180 MB a cada atualização falhava às vezes (arquivo travado/apagado no meio da cópia).
 function agentExe() {
-  return path.join(process.env.LOCALAPPDATA || '', 'PhoneBox', 'app', 'PhoneBoxAgent.exe');
+  const b = bundledDir();
+  return b ? path.join(b, 'PhoneBoxAgent.exe') : path.join(process.env.LOCALAPPDATA || '', 'PhoneBox', 'app', 'PhoneBoxAgent.exe');
 }
 function isInstalled() { return fs.existsSync(agentExe()); }
 
@@ -46,6 +49,12 @@ function stopAgent() {
 
 async function installBundled() {
   const src = bundledDir();
+  if (src) {
+    // versão nova do agente junto com o app: fecha o que estiver rodando (de outra pasta ou versão) uma única vez
+    const want = readMarker(src), s = getConfig().settings;
+    if (want && s.agentBuild !== want) { await stopAgent(); s.agentBuild = want; saveConfig(); }
+    return true;
+  }
   if (!src) return isInstalled();
   const dest = path.dirname(agentExe());
   const want = readMarker(src);
