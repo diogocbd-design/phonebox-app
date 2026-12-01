@@ -1,6 +1,6 @@
 // Janela flutuante que mostra o painel do PhoneBox (http://127.0.0.1:8765/panel/).
 // O PhoneBox é um programa separado (github.com/ersinkoc/phonebox, licença MIT); aqui só exibimos o painel dele.
-const { BrowserWindow, WebContentsView, screen, shell } = require('electron');
+const { BrowserWindow, WebContentsView, screen, shell, Menu } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const http = require('http');
@@ -202,12 +202,39 @@ async function openApp() {
   });
   if (s.appMaximized) appWin.maximize();
   appWin.setMenu(null);
-  appWin.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
+  appWin.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('http://127.0.0.1:8765/#vd-personalizar')) openSettings(); // o botão ✏️ abaixo
+    else shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  // botão ✏️ discreto no canto do painel, que abre a personalização
+  appWin.webContents.on('did-finish-load', () => {
+    if (!appWin.webContents.getURL().startsWith(PANEL_URL)) return;
+    appWin.webContents.executeJavaScript(`(() => {
+      if (document.getElementById('vd-edit')) return;
+      const b = document.createElement('button');
+      b.id = 'vd-edit'; b.title = 'Personalizar páginas e blocos (F2)'; b.textContent = '✏️';
+      b.style.cssText = 'position:fixed;right:8px;top:6px;z-index:99999;width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.15);background:rgba(20,24,32,.75);font-size:15px;cursor:pointer;opacity:.45;transition:opacity .2s';
+      b.onmouseenter = () => b.style.opacity = '1'; b.onmouseleave = () => b.style.opacity = '.45';
+      b.onclick = (e) => { e.stopPropagation(); window.open('http://127.0.0.1:8765/#vd-personalizar'); };
+      document.body.appendChild(b);
+    })()`).catch(() => {});
+  });
   appWin.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('http://127.0.0.1:8765/')) { e.preventDefault(); shell.openExternal(url); } });
   appWin.webContents.on('page-title-updated', (e) => e.preventDefault());
   appWin.webContents.on('before-input-event', (_e, input) => {
     if (input.type === 'keyDown' && (input.key === 'F5' || (input.control && input.key.toLowerCase() === 'r'))) loadInto(appWin.webContents);
     if (input.type === 'keyDown' && input.key === 'F11') appWin.setFullScreen(!appWin.isFullScreen());
+    if (input.type === 'keyDown' && (input.key === 'F2' || (input.control && input.key === ','))) openSettings();
+  });
+  // botão direito em qualquer lugar do painel: personalizar, recarregar, tela cheia
+  appWin.webContents.on('context-menu', () => {
+    Menu.buildFromTemplate([
+      { label: '✏️  Personalizar páginas e blocos…', accelerator: 'F2', click: () => openSettings() },
+      { type: 'separator' },
+      { label: 'Recarregar', accelerator: 'F5', click: () => loadInto(appWin.webContents) },
+      { label: 'Tela cheia', accelerator: 'F11', click: () => appWin.setFullScreen(!appWin.isFullScreen()) }
+    ]).popup({ window: appWin });
   });
   let t;
   const remember = () => {
@@ -226,6 +253,26 @@ async function openApp() {
   appWin.once('ready-to-show', () => appWin.show());
   appWin.loadURL(loadingPage('Abrindo o Virtual Deck…'));
   loadInto(appWin.webContents);
+}
+
+// ---------- Personalizar: a tela de configurações do painel numa janela própria do app ----------
+let setWin = null;
+async function openSettings() {
+  if (setWin && !setWin.isDestroyed()) { if (setWin.isMinimized()) setWin.restore(); setWin.show(); setWin.focus(); return; }
+  const wa = screen.getPrimaryDisplay().workArea;
+  const w = Math.min(1200, wa.width - 60), h = Math.min(860, wa.height - 60);
+  setWin = new BrowserWindow({
+    x: Math.round(wa.x + (wa.width - w) / 2), y: Math.round(wa.y + (wa.height - h) / 2), width: w, height: h,
+    minWidth: 520, minHeight: 400, title: 'Virtual Deck — Personalizar', icon: appIcon(), backgroundColor: '#0d0f16',
+    autoHideMenuBar: true, webPreferences: { contextIsolation: true, sandbox: true }
+  });
+  setWin.setMenu(null);
+  setWin.on('page-title-updated', (e) => e.preventDefault());
+  setWin.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
+  setWin.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('http://127.0.0.1:8765/')) { e.preventDefault(); shell.openExternal(url); } });
+  setWin.on('closed', () => { setWin = null; if (appWin && !appWin.isDestroyed()) loadInto(appWin.webContents); }); // mostra as mudanças
+  setWin.loadURL(loadingPage('Abrindo a personalização…'));
+  if (await ensureAgent()) { if (setWin && !setWin.isDestroyed()) setWin.loadURL(SETTINGS_URL); }
 }
 
 function reloadApp() {
@@ -252,4 +299,4 @@ async function loadInto(wc) {
 
 function init(opts) { getConfig = opts.getConfig; saveConfig = opts.saveConfig; onVisibility = opts.onVisibility; }
 
-module.exports = { init, show, hide, isVisible, reload, applySettings, isInstalled, openApp, toggleApp, reloadApp, keepAlive, ensureAgent, stopAgent, appIcon, APP_FLAG, SETTINGS_URL, window: () => win };
+module.exports = { init, show, hide, isVisible, reload, applySettings, isInstalled, openApp, toggleApp, reloadApp, keepAlive, ensureAgent, stopAgent, appIcon, openSettings, APP_FLAG, SETTINGS_URL, window: () => win };

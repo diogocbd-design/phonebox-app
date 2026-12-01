@@ -371,10 +371,10 @@ function updateTrayMenu() {
   const deckOn = !!(deckWin && deckWin.isVisible()) || phonebox.isVisible();
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Abrir o Virtual Deck', click: () => phonebox.openApp() },
-    { label: 'Configurar widgets e páginas…', click: () => shell.openExternal(phonebox.SETTINGS_URL) },
+    { label: 'Personalizar páginas e blocos…', click: () => phonebox.openSettings() },
     { label: 'Celular', submenu: [
       { label: 'Abrir o painel no celular (USB)', click: () => net.fetch('http://127.0.0.1:8765/api/phone/open', { method: 'POST' }).catch(() => {}) },
-      { label: 'Parear celular pelo Wi-Fi…', click: () => shell.openExternal(phonebox.SETTINGS_URL) }
+      { label: 'Parear celular pelo Wi-Fi…', click: () => phonebox.openSettings() }
     ] },
     { label: 'Manutenção', submenu: [
       { label: 'Reiniciar o painel', click: async () => { await phonebox.stopAgent(); phonebox.ensureAgent().then(() => phonebox.reloadApp()); } },
@@ -388,7 +388,7 @@ function updateTrayMenu() {
     ] },
     { label: 'Clima', submenu: [
       { label: 'Atualizar agora', click: () => weather.syncNow().then(r => { if (tray) tray.setToolTip(('Virtual Deck — ' + r.msg).slice(0, 127)); }) },
-      { label: 'Trocar a cidade…', click: () => shell.openExternal(phonebox.SETTINGS_URL) }
+      { label: 'Trocar a cidade…', click: () => phonebox.openSettings() }
     ] },
     { label: 'Baterias', submenu: [
       { label: 'Atualizar agora', click: () => battery.syncNow().then(r => { if (tray) tray.setToolTip(('Virtual Deck — ' + r.msg).slice(0, 127)); }) }
@@ -440,7 +440,7 @@ ipcMain.handle('tasks:set', async (_e, t) => {
   return tasks.syncNow();
 });
 ipcMain.handle('panel:reload', () => phonebox.reload());
-ipcMain.handle('panel:settings', () => shell.openExternal(phonebox.SETTINGS_URL));
+ipcMain.handle('panel:settings', () => phonebox.openSettings());
 ipcMain.handle('panel:hide', () => { phonebox.hide(); config.settings.deckVisible = false; saveConfig(); updateTrayMenu(); });
 
 ipcMain.handle('dialog:pickIcon', async () => {
