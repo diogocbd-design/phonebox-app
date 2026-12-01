@@ -1,9 +1,9 @@
 {
   "name": "phonebox-app",
-  "productName": "PhoneBox",
-  "version": "2.3.1",
-  "description": "PhoneBox: painel, tarefas do Google, baterias e deck de botões",
-  "author": "PhoneBox App",
+  "productName": "Virtual Deck",
+  "version": "3.0.1",
+  "description": "Virtual Deck: painel, tarefas do Google, baterias e deck de botões",
+  "author": "Virtual Deck",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -12,7 +12,7 @@
   },
   "build": {
     "appId": "local.phonebox.app",
-    "productName": "PhoneBox",
+    "productName": "Virtual Deck",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -55,12 +55,12 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": "always",
       "createStartMenuShortcut": true,
-      "shortcutName": "PhoneBox",
+      "shortcutName": "Virtual Deck",
       "runAfterFinish": true,
-      "artifactName": "PhoneBox-Setup-${version}.${ext}",
+      "artifactName": "Virtual-Deck-Setup-${version}.${ext}",
       "installerIcon": "assets/phonebox.ico",
       "uninstallerIcon": "assets/phonebox.ico",
-      "uninstallDisplayName": "PhoneBox"
+      "uninstallDisplayName": "Virtual Deck"
     }
   },
   "devDependencies": {

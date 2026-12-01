@@ -1,9 +1,10 @@
-# PhoneBox (app para Windows)
+﻿# Virtual Deck (app para Windows)
 
 App de bandeja que junta, num lugar só:
 
-- **Painel do [PhoneBox](https://github.com/ersinkoc/phonebox)** numa janela própria (e no celular, por USB ou Wi-Fi);
-- **Tarefas do Google** no painel (por uma ponte no Google Apps Script);
+- **Painel do [PhoneBox](https://github.com/ersinkoc/phonebox)** numa janela própria (e no celular, por USB ou Wi-Fi), com tela inicial estilo Alexa e previsão da semana;
+- **Tarefas do Google** no painel: marcar como feita e criar tarefas, sincronizado na hora ([`widgets/tarefas.html`](widgets/tarefas.html));
+- **Agenda do Google** e **números do canal do YouTube** (pela mesma ponte no Google Apps Script);
 - **Baterias** de mouse, teclado e fone sem fio no painel e na barra de tarefas, pelo [BatteryHub](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor);
 - **Deck de botões flutuante** (atalhos, textos, apps, sites, mídia), com importação de perfis do Stream Deck.
 
@@ -11,11 +12,13 @@ Abre junto com o Windows e deixa **um ícone só** na bandeja.
 
 ## Instalar
 
-Baixe o `PhoneBox-Setup-x.y.z.exe` em **Releases** e rode. O arquivo não tem assinatura digital, então o Windows pode mostrar "O Windows protegeu o computador": clique em **Mais informações → Executar assim mesmo**.
+Baixe o `Virtual-Deck-Setup-x.y.z.exe` em **Releases** e rode. O arquivo não tem assinatura digital, então o Windows pode mostrar "O Windows protegeu o computador": clique em **Mais informações → Executar assim mesmo**.
 
-### Tarefas do Google (opcional)
+### Tarefas, agenda e YouTube (opcional)
 
-Cada pessoa precisa da própria ponte, porque ela lê as tarefas da sua conta. Siga as instruções no topo de [`docs/ponte-tarefas.gs`](docs/ponte-tarefas.gs) e depois cole o link e a chave em **ícone da bandeja → Tarefas do Google → Configurar link…**.
+Cada pessoa precisa da própria ponte, porque ela lê os dados da sua conta Google. Siga as instruções no topo de [`docs/ponte-tarefas.gs`](docs/ponte-tarefas.gs) e depois cole o link e a chave em **ícone do Virtual Deck na bandeja → Tarefas do Google → Configurar link…**.
+
+Para o bloco interativo de tarefas: em **Configurar widgets e páginas…**, adicione um widget **HTML** e cole o conteúdo de [`widgets/tarefas.html`](widgets/tarefas.html).
 
 ## Gerar o instalador
 

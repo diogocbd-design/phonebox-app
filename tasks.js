@@ -44,6 +44,37 @@ function toItems(tasks) {
     });
 }
 
+const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+function agendaWidget(evs) {
+  const now = new Date();
+  const hoje = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const items = evs.filter(e => new Date(e.fim) > now).slice(0, 12).map(e => {
+    const d = new Date(e.inicio);
+    const dia = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - hoje) / 86400000);
+    const quando = dia <= 0 ? 'hoje' : dia === 1 ? 'amanhã' : DIAS[d.getDay()] + ' ' + String(d.getDate()).padStart(2, '0');
+    const hora = e.diaInteiro ? '' : ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    const it = { label: e.titulo || '(sem título)', value: quando + hora };
+    if (dia <= 0) it.level = 'warn';
+    return it;
+  });
+  const n = items.filter(i => i.level).length;
+  return { title: 'Agenda', value: String(n), unit: n === 1 ? 'evento hoje' : 'eventos hoje', sub: items[0] ? `${items[0].label} · ${items[0].value}` : 'nada marcado', level: 'ok', items };
+}
+
+function fmt(n) {
+  n = Number(n) || 0;
+  if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace('.', ',') + ' mi';
+  if (n >= 1e4) return (n / 1e3).toFixed(n >= 1e5 ? 0 : 1).replace('.', ',') + ' mil';
+  return n.toLocaleString('pt-BR');
+}
+function youtubeWidget(y) {
+  return {
+    title: y.canal || 'YouTube', value: fmt(y.inscritos), unit: 'inscritos',
+    sub: `${fmt(y.views)} visualizações · ${fmt(y.videos)} vídeos`, level: 'ok',
+    items: [{ label: 'Inscritos', value: fmt(y.inscritos) }, { label: 'Visualizações', value: fmt(y.views) }, { label: 'Vídeos', value: fmt(y.videos) }]
+  };
+}
+
 async function push(key, body) {
   const r = await net.fetch(PUSH + encodeURIComponent(key), {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
@@ -82,6 +113,11 @@ async function syncNow() {
       sub: overdue ? `${overdue} atrasada(s)` : 'em dia', level: overdue ? 'warn' : 'ok',
       items: all.sort((a, b) => rank(a) - rank(b)).map(({ _lvl, ...x }) => x)
     });
+    // agenda dos próximos dias (Google Agenda) e números do canal do YouTube, quando a ponte manda
+    if (Array.isArray(data.agenda)) await push('agenda', agendaWidget(data.agenda));
+    if (data.youtube) await push('youtube', youtubeWidget(data.youtube));
+    // o bloco interativo de tarefas (marcar e criar) fala direto com a ponte; ele pega o link por aqui
+    await push('ponte', { url: cfg.url, k: cfg.key });
     lastResult = { ok: true, msg: `${total} tarefas em ${lists.length} listas`, when: Date.now(), count: total, lists: lists.map(l => ({ nome: l.nome, key: 'tarefas-' + slug(l.nome) })) };
   } catch (e) {
     lastResult = { ok: false, msg: e.message, when: Date.now(), count: 0 };
@@ -98,7 +134,7 @@ function restart() {
   clearInterval(timer);
   const cfg = (getConfig().settings.tasks) || {};
   if (!cfg.url || !cfg.key) return;
-  const min = Math.max(1, Number(cfg.minutes) || 5);
+  const min = Math.max(1, Math.min(Number(cfg.minutes) || 2, 2)); // no máximo a cada 2 min, para a agenda ficar em dia
   setTimeout(syncNow, 8000); // dá tempo do PhoneBox subir
   timer = setInterval(syncNow, min * 60000);
 }

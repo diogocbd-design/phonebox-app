@@ -11,7 +11,7 @@ const battery = require('./battery');
 
 // O app se chama "PhoneBox". As configurações dele ficam em %APPDATA%\PhoneBox App, separadas das do
 // programa PhoneBox em si (%APPDATA%\PhoneBox), que não podem ser misturadas.
-app.setName('PhoneBox');
+app.setName('Virtual Deck');
 app.setPath('userData', path.join(app.getPath('appData'), 'PhoneBox App'));
 (function migrateFromDeckVirtual() {
   try {
@@ -27,6 +27,29 @@ app.setPath('userData', path.join(app.getPath('appData'), 'PhoneBox App'));
       fs.writeFileSync(dst, JSON.stringify(c));
     }
   } catch (e) { console.error('migração', e); }
+})();
+// Versões instaladas a partir do Claude Code guardaram o link das Tarefas do Google numa cópia isolada das
+// configurações (pasta do pacote do Claude). Se o link não está aqui, recupera de lá.
+(function recoverTasksLink() {
+  try {
+    const dst = path.join(app.getPath('userData'), 'config.json');
+    const cur = fs.existsSync(dst) ? JSON.parse(fs.readFileSync(dst, 'utf8')) : null;
+    if (cur && cur.settings && cur.settings.tasks && cur.settings.tasks.url) return;
+    const pk = path.join(process.env.LOCALAPPDATA || '', 'Packages');
+    for (const d of fs.readdirSync(pk).filter(n => /^Claude_/.test(n))) {
+      const src = path.join(pk, d, 'LocalCache', 'Roaming', 'PhoneBox App', 'config.json');
+      if (!fs.existsSync(src)) continue;
+      const old = JSON.parse(fs.readFileSync(src, 'utf8'));
+      const t = (old.settings || {}).tasks;
+      if (!t || !t.url || !t.key) continue;
+      const c = cur || old;
+      c.settings = c.settings || {};
+      c.settings.tasks = t;
+      fs.mkdirSync(path.dirname(dst), { recursive: true });
+      fs.writeFileSync(dst, JSON.stringify(c));
+      return;
+    }
+  } catch (e) { console.error('recuperar tarefas', e); }
 })();
 
 const gotLock = app.requestSingleInstanceLock();
@@ -243,7 +266,7 @@ function createDeck() {
     fullscreenable: false, skipTaskbar: true, hasShadow: false, show: false,
     focusable: false, // clicar no deck não rouba o foco da janela em que você está trabalhando
     alwaysOnTop: !!config.settings.alwaysOnTop,
-    title: 'PhoneBox — botões',
+    title: 'Virtual Deck — botões',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false }
   });
   if (config.settings.alwaysOnTop) deckWin.setAlwaysOnTop(true, 'screen-saver');
@@ -285,7 +308,7 @@ function openEditor() {
   if (editorWin && !editorWin.isDestroyed()) { editorWin.show(); editorWin.focus(); return; }
   editorWin = new BrowserWindow({
     width: 1180, height: 760, minWidth: 900, minHeight: 600,
-    title: 'PhoneBox — Botões e tarefas', backgroundColor: '#0d0f16', autoHideMenuBar: true,
+    title: 'Virtual Deck — botões e tarefas', backgroundColor: '#0d0f16', autoHideMenuBar: true,
     icon: makeIcon(64),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false }
   });
@@ -346,24 +369,24 @@ function updateTrayMenu() {
   if (!tray) return;
   const deckOn = !!(deckWin && deckWin.isVisible()) || phonebox.isVisible();
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Abrir o PhoneBox', click: () => phonebox.openApp() },
+    { label: 'Abrir o Virtual Deck', click: () => phonebox.openApp() },
     { label: 'Configurar widgets e páginas…', click: () => shell.openExternal(phonebox.SETTINGS_URL) },
     { label: 'Celular', submenu: [
       { label: 'Abrir o painel no celular (USB)', click: () => net.fetch('http://127.0.0.1:8765/api/phone/open', { method: 'POST' }).catch(() => {}) },
       { label: 'Parear celular pelo Wi-Fi…', click: () => shell.openExternal(phonebox.SETTINGS_URL) }
     ] },
     { label: 'Manutenção', submenu: [
-      { label: 'Reiniciar o PhoneBox', click: async () => { await phonebox.stopAgent(); phonebox.ensureAgent().then(() => phonebox.reloadApp()); } },
+      { label: 'Reiniciar o painel', click: async () => { await phonebox.stopAgent(); phonebox.ensureAgent().then(() => phonebox.reloadApp()); } },
       { label: 'Ver registro (log)', click: () => shell.openPath(path.join(process.env.LOCALAPPDATA || '', 'PhoneBox', 'agent.log')) },
       { label: 'Abrir pasta de configurações', click: () => shell.openPath(path.join(app.getPath('appData'), 'PhoneBox')) }
     ] },
     { type: 'separator' },
     { label: 'Tarefas do Google', submenu: [
-      { label: 'Atualizar agora', click: () => tasks.syncNow().then(r => { if (tray) tray.setToolTip('PhoneBox — tarefas: ' + r.msg); }) },
+      { label: 'Atualizar agora', click: () => tasks.syncNow().then(r => { if (tray) tray.setToolTip('Virtual Deck — tarefas: ' + r.msg); }) },
       { label: 'Configurar link…', click: openEditor }
     ] },
     { label: 'Baterias', submenu: [
-      { label: 'Atualizar agora', click: () => battery.syncNow().then(r => { if (tray) tray.setToolTip(('PhoneBox — ' + r.msg).slice(0, 127)); }) }
+      { label: 'Atualizar agora', click: () => battery.syncNow().then(r => { if (tray) tray.setToolTip(('Virtual Deck — ' + r.msg).slice(0, 127)); }) }
     ] },
     { label: 'Extras', submenu: [
       { label: 'Deck de botões flutuante', type: 'checkbox', checked: deckOn, click: toggleDeck },
@@ -374,9 +397,9 @@ function updateTrayMenu() {
       { label: 'Configurar botões…', click: openEditor }
     ] },
     { type: 'separator' },
-    { label: 'Iniciar com o Windows', type: 'checkbox', checked: autostartOn(), click: (i) => { setAutostart(i.checked); updateTrayMenu(); } },
+    { label: 'Iniciar com o Windows', type: 'checkbox', checked: autostartOn(), click: (i) => { setAutostart(i.checked); config.settings.autostartWanted = i.checked; saveConfig(); updateTrayMenu(); } },
     { label: 'Ao ligar o PC', enabled: autostartOn(), submenu: [
-      { label: 'Abrir o PhoneBox', type: 'radio', checked: startupAction() !== 'background', click: () => setStartupAction('panel') },
+      { label: 'Abrir o Virtual Deck', type: 'radio', checked: startupAction() !== 'background', click: () => setStartupAction('panel') },
       { label: 'Só ficar em segundo plano', type: 'radio', checked: startupAction() === 'background', click: () => setStartupAction('background') }
     ] },
     { type: 'separator' },
@@ -492,7 +515,13 @@ function startupAction() { return config.settings.startupAction || 'panel'; }
 function setStartupAction(a) { config.settings.startupAction = a; saveConfig(); updateTrayMenu(); }
 // na primeira vez que a versão instalada abre, já liga o "Iniciar com o Windows"
 function firstRunAutostart() {
-  if (!app.isPackaged || config.settings.autostartConfigured) return;
+  if (!app.isPackaged) return;
+  // a pasta do app mudou (PhoneBox -> Virtual Deck): se o "Iniciar com o Windows" estava ligado, aponta para o exe novo
+  // (o exe mudou de nome; o registro antigo, que apontava para PhoneBox.exe, é trocado pelo novo)
+  try {
+    if (config.settings.autostartConfigured && config.settings.autostartWanted !== false && !autostartOn()) setAutostart(true);
+  } catch {}
+  if (config.settings.autostartConfigured) return;
   setAutostart(true);
   config.settings.autostartConfigured = true;
   saveConfig();
@@ -502,7 +531,10 @@ function firstRunAutostart() {
 function removeOldShortcuts() {
   for (const p of [
     path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'PhoneBox Painel.lnk'),
-    path.join(app.getPath('desktop'), 'PhoneBox Painel.lnk')
+    path.join(app.getPath('desktop'), 'PhoneBox Painel.lnk'),
+    // o app passou a se chamar Virtual Deck
+    path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'PhoneBox.lnk'),
+    path.join(app.getPath('desktop'), 'PhoneBox.lnk')
   ]) { try { if (fs.existsSync(p)) fs.unlinkSync(p); } catch {} }
 }
 
@@ -529,7 +561,7 @@ app.whenReady().then(() => {
   tasks.start({ getConfig: () => config });
   battery.start();
   tray = new Tray(nativeImage.createFromPath(phonebox.appIcon()).resize({ width: 16, height: 16 }));
-  tray.setToolTip('PhoneBox');
+  tray.setToolTip('Virtual Deck');
   tray.on('click', () => phonebox.openApp());
   updateTrayMenu();
   registerShortcut();

@@ -113,7 +113,7 @@ function create() {
     frame: false, transparent: false, backgroundColor: '#0d0f16', resizable: true, maximizable: false,
     fullscreenable: false, skipTaskbar: true, show: false,
     focusable: false, // tocar no painel não tira o foco do programa em que você está
-    alwaysOnTop: !!s.alwaysOnTop, title: 'PhoneBox — painel compacto',
+    alwaysOnTop: !!s.alwaysOnTop, title: 'Virtual Deck — painel compacto',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true }
   });
   if (s.alwaysOnTop) win.setAlwaysOnTop(true, 'screen-saver');
@@ -148,7 +148,7 @@ async function loadPanel() {
   } else {
     view.webContents.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(
       `<body style="background:#0d0f16;color:#cfd3e4;font:14px Segoe UI;display:grid;place-items:center;height:100vh;margin:0;text-align:center">
-      <div>${isInstalled() ? 'O PhoneBox não respondeu.<br>Tente recarregar (↻).' : 'O PhoneBox não está instalado.'}</div></body>`));
+      <div>${isInstalled() ? 'O painel não respondeu.<br>Tente recarregar (↻).' : 'O PhoneBox não está instalado.'}</div></body>`));
   }
 }
 
@@ -197,7 +197,7 @@ async function openApp() {
   const s = getConfig().settings;
   appWin = new BrowserWindow({
     ...appBounds(), minWidth: 360, minHeight: 240,
-    title: 'PhoneBox', icon: appIcon(), backgroundColor: '#0d0f16', autoHideMenuBar: true, show: false,
+    title: 'Virtual Deck', icon: appIcon(), backgroundColor: '#0d0f16', autoHideMenuBar: true, show: false,
     webPreferences: { contextIsolation: true, sandbox: true }
   });
   if (s.appMaximized) appWin.maximize();
@@ -223,7 +223,7 @@ async function openApp() {
   ['moved', 'resized', 'maximize', 'unmaximize'].forEach(ev => appWin.on(ev, remember));
   appWin.on('closed', () => { appWin = null; });
   appWin.once('ready-to-show', () => appWin.show());
-  appWin.loadURL(loadingPage('Abrindo o PhoneBox…'));
+  appWin.loadURL(loadingPage('Abrindo o Virtual Deck…'));
   loadInto(appWin.webContents);
 }
 
@@ -239,14 +239,14 @@ function toggleApp() {
 
 function loadingPage(msg) {
   return 'data:text/html;charset=utf-8,' + encodeURIComponent(
-    `<title>PhoneBox</title><body style="background:#0d0f16;color:#cfd3e4;font:15px Segoe UI;display:grid;place-items:center;height:100vh;margin:0;text-align:center"><div>${msg}</div></body>`);
+    `<title>Virtual Deck</title><body style="background:#0d0f16;color:#cfd3e4;font:15px Segoe UI;display:grid;place-items:center;height:100vh;margin:0;text-align:center"><div>${msg}</div></body>`);
 }
 
 async function loadInto(wc) {
   const ok = await ensureAgent();
   if (wc.isDestroyed()) return;
   if (ok) wc.loadURL(PANEL_URL);
-  else wc.loadURL(loadingPage(isInstalled() ? 'O PhoneBox não respondeu.<br>Aperte F5 para tentar de novo.' : 'O PhoneBox não está instalado.'));
+  else wc.loadURL(loadingPage(isInstalled() ? 'O painel não respondeu.<br>Aperte F5 para tentar de novo.' : 'O PhoneBox não está instalado.'));
 }
 
 function init(opts) { getConfig = opts.getConfig; saveConfig = opts.saveConfig; onVisibility = opts.onVisibility; }
