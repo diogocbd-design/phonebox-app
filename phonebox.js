@@ -30,8 +30,9 @@ function ping() {
 }
 
 // O instalador do app leva o agente do PhoneBox (código aberto, licença MIT) compilado com a opção --no-tray:
-// assim só existe um ícone na bandeja, o deste app. Na primeira execução de cada versão, essa cópia substitui
-// o agente instalado em %LOCALAPPDATA%\PhoneBox\app (as configurações em %APPDATA%\PhoneBox são mantidas).
+// assim só existe um ícone na bandeja, o deste app. O agente roda direto de resources\phonebox\agent; quando a
+// versão dele muda (arquivo MARKER), o agente que estiver rodando é fechado uma vez para a versão nova subir.
+// As configurações do PhoneBox (%APPDATA%\PhoneBox) são mantidas.
 const MARKER = 'phonebox-app-build.txt';
 function bundledDir() {
   const p = path.join(process.resourcesPath || '', 'phonebox', 'agent');
@@ -55,19 +56,7 @@ async function installBundled() {
     if (want && s.agentBuild !== want) { await stopAgent(); s.agentBuild = want; saveConfig(); }
     return true;
   }
-  if (!src) return isInstalled();
-  const dest = path.dirname(agentExe());
-  const want = readMarker(src);
-  const size = (f) => { try { return fs.statSync(f).size; } catch { return -1; } };
-  const exeOk = size(agentExe()) === size(path.join(src, 'PhoneBoxAgent.exe')); // cópia interrompida = refaz
-  if (isInstalled() && exeOk && want && readMarker(dest) === want) return true;
-  await stopAgent(); // o agente antigo (com ícone próprio) precisa fechar antes de ser trocado
-  fs.mkdirSync(dest, { recursive: true });
-  for (let i = 0; i < 5; i++) {
-    try { fs.cpSync(src, dest, { recursive: true, force: true }); break; }
-    catch (e) { if (i === 4) { console.error('não consegui atualizar o agente', e); return isInstalled(); } await new Promise(r => setTimeout(r, 1000)); }
-  }
-  return isInstalled();
+  return isInstalled(); // rodando do código: usa o PhoneBox instalado em %LOCALAPPDATA%, se houver
 }
 
 // garante que o PhoneBox está rodando; instala (se veio junto) e abre o programa quando preciso
@@ -123,7 +112,8 @@ function create() {
     fullscreenable: false, skipTaskbar: true, show: false,
     focusable: false, // tocar no painel não tira o foco do programa em que você está
     alwaysOnTop: !!s.alwaysOnTop, title: 'Virtual Deck — painel compacto',
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true }
+    // preload própria, só com os 4 botões da barra (não dá acesso a executar ações/comandos)
+    webPreferences: { preload: path.join(__dirname, 'panel-preload.js'), contextIsolation: true, sandbox: true }
   });
   if (s.alwaysOnTop) win.setAlwaysOnTop(true, 'screen-saver');
   win.setOpacity(Math.min(1, Math.max(0.2, s.opacity || 1)));

@@ -130,12 +130,14 @@ function start(opts) {
   restart();
 }
 
+let firstSync = null;
 function restart() {
   clearInterval(timer);
+  clearTimeout(firstSync); // salvar o link de novo não acumula sincronizações extras
   const cfg = (getConfig().settings.tasks) || {};
   if (!cfg.url || !cfg.key) return;
   const min = Math.max(1, Math.min(Number(cfg.minutes) || 2, 2)); // no máximo a cada 2 min, para a agenda ficar em dia
-  setTimeout(syncNow, 8000); // dá tempo do PhoneBox subir
+  firstSync = setTimeout(syncNow, 8000); // dá tempo do PhoneBox subir
   timer = setInterval(syncNow, min * 60000);
 }
 

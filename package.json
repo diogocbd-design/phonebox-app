@@ -20,6 +20,7 @@
     "files": [
       "main.js",
       "preload.js",
+      "panel-preload.js",
       "keymap.js",
       "sdimport.js",
       "phonebox.js",
