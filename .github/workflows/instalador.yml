@@ -15,9 +15,9 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 20
           cache: npm
@@ -30,10 +30,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release download v3.1.1 -R $env:GITHUB_REPOSITORY -p 'Virtual-Deck-Setup-3.1.1.exe' -D base
-          7z x base\Virtual-Deck-Setup-3.1.1.exe -obase\ext -y | Out-Null
+          7z x base\Virtual-Deck-Setup-3.1.1.exe -obase\nsis -y | Out-Null
+          # o app vem num pacote interno (app-64.7z) dentro do instalador NSIS
+          $inner = Get-ChildItem base\nsis -Recurse -Filter 'app-64.7z' | Select-Object -First 1
+          if ($inner) { 7z x $inner.FullName -obase\ext -y | Out-Null } else { Move-Item base\nsis base\ext }
+          $agent = Get-ChildItem base\ext -Recurse -Filter 'PhoneBoxAgent.exe' | Select-Object -First 1
+          $bh = Get-ChildItem base\ext -Recurse -Filter 'BatteryHub.exe' | Select-Object -First 1
+          if (-not $agent -or -not $bh) { Get-ChildItem base -Recurse -Depth 3 | Select-Object FullName; throw 'binários não encontrados no instalador 3.1.1' }
           New-Item -ItemType Directory -Force vendor\phonebox\agent | Out-Null
-          Copy-Item base\ext\resources\phonebox\agent\* vendor\phonebox\agent\ -Recurse -Force
-          Copy-Item base\ext\resources\batteryhub\*.exe vendor\batteryhub\ -Force
+          Copy-Item "$($agent.DirectoryName)\*" vendor\phonebox\agent\ -Recurse -Force
+          Copy-Item "$($bh.DirectoryName)\*.exe" vendor\batteryhub\ -Force
           Get-ChildItem vendor\phonebox\agent, vendor\batteryhub
 
       - name: Gerar o instalador
