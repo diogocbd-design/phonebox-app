@@ -10,8 +10,8 @@ const tasks = require('./tasks');
 const battery = require('./battery');
 const weather = require('./weather');
 
-// O app se chama "PhoneBox". As configurações dele ficam em %APPDATA%\PhoneBox App, separadas das do
-// programa PhoneBox em si (%APPDATA%\PhoneBox), que não podem ser misturadas.
+// O app se chama "Virtual Deck". As configurações dele ficam em %APPDATA%\PhoneBox App (nome mantido das
+// versões antigas), separadas das do programa PhoneBox em si (%APPDATA%\PhoneBox), que não podem ser misturadas.
 app.setName('Virtual Deck');
 app.setPath('userData', path.join(app.getPath('appData'), 'PhoneBox App'));
 (function migrateFromDeckVirtual() {
@@ -109,14 +109,29 @@ function defaultConfig() {
   };
 }
 
-function loadConfig() {
+// Se o config.json existe mas não dá para usar, guarda uma cópia antes de voltar ao padrão:
+// assim os botões do usuário não são apagados sem volta quando o padrão for salvo por cima.
+function backupBrokenConfig(motivo) {
   try {
-    const c = JSON.parse(fs.readFileSync(CONFIG_FILE(), 'utf8'));
-    const d = defaultConfig();
-    c.settings = Object.assign({}, d.settings, c.settings || {});
-    if (!c.folders || !c.folders[c.rootFolder]) return d;
-    return c;
-  } catch { return defaultConfig(); }
+    if (!fs.existsSync(CONFIG_FILE())) return;
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const bak = CONFIG_FILE().replace(/\.json$/, '') + '.quebrado-' + stamp + '.json';
+    fs.copyFileSync(CONFIG_FILE(), bak);
+    console.error('config.json inválido (' + motivo + '); cópia guardada em', bak);
+  } catch (e) { console.error('não consegui guardar a cópia do config.json', e); }
+}
+
+function loadConfig() {
+  if (!fs.existsSync(CONFIG_FILE())) return defaultConfig();
+  let c;
+  try { c = JSON.parse(fs.readFileSync(CONFIG_FILE(), 'utf8')); }
+  catch (e) { backupBrokenConfig(e.message); return defaultConfig(); }
+  if (!c || typeof c !== 'object' || !c.folders || !c.folders[c.rootFolder]) {
+    backupBrokenConfig('sem a pasta inicial');
+    return defaultConfig();
+  }
+  c.settings = Object.assign({}, defaultConfig().settings, c.settings || {});
+  return c;
 }
 
 function saveConfig() {
@@ -297,7 +312,6 @@ function applyDeckSettings() {
 // Troca entre os meus botões ("deck") e o painel do PhoneBox ("phonebox")
 async function switchView(v) {
   config.settings.view = v === 'phonebox' ? 'phonebox' : 'deck';
-  saveConfig();
   if (config.settings.view === 'phonebox') { deckWin.hide(); await phonebox.show(); }
   else { phonebox.hide(); deckWin.showInactive(); }
   config.settings.deckVisible = true;
