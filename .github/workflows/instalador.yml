@@ -1,0 +1,47 @@
+# Gera o instalador do Virtual Deck num Windows do GitHub e deixa o .exe para baixar na página da execução
+# (aba Actions > execução > "Artifacts"). Não publica release: o download é manual.
+# O agente do PhoneBox e o BatteryHub não ficam no repositório; são tirados do instalador da release v3.1.1.
+name: Instalador
+
+on:
+  push:
+    branches: [claude/pensive-volta-nsxqnc]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Binários do agente e do BatteryHub (da release v3.1.1)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v3.1.1 -R $env:GITHUB_REPOSITORY -p 'Virtual-Deck-Setup-3.1.1.exe' -D base
+          7z x base\Virtual-Deck-Setup-3.1.1.exe -obase\ext -y | Out-Null
+          New-Item -ItemType Directory -Force vendor\phonebox\agent | Out-Null
+          Copy-Item base\ext\resources\phonebox\agent\* vendor\phonebox\agent\ -Recurse -Force
+          Copy-Item base\ext\resources\batteryhub\*.exe vendor\batteryhub\ -Force
+          Get-ChildItem vendor\phonebox\agent, vendor\batteryhub
+
+      - name: Gerar o instalador
+        run: npx electron-builder --win nsis --x64 --publish never --config.directories.output=release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Virtual-Deck-Setup
+          path: release/Virtual-Deck-Setup-*.exe
+          compression-level: 0
+          retention-days: 30
