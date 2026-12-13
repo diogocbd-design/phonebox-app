@@ -21,5 +21,20 @@ contextBridge.exposeInMainWorld('deck', {
   panelSettings: () => ipcRenderer.invoke('panel:settings'),
   panelHide: () => ipcRenderer.invoke('panel:hide'),
   tasksGet: () => ipcRenderer.invoke('tasks:get'),
-  tasksSet: (t) => ipcRenderer.invoke('tasks:set', t)
+  tasksSet: (t) => ipcRenderer.invoke('tasks:set', t),
+  // ilha e rotina (água, olhos, lembretes) e "Arrumar a Área de Trabalho"
+  onIsland: (fn) => {
+    ipcRenderer.on('island:show', (_e, item) => fn({ kind: 'show', item }));
+    ipcRenderer.on('island:hide', () => fn({ kind: 'hide' }));
+  },
+  islandAction: (id, action) => ipcRenderer.invoke('island:action', id, action),
+  islandTest: () => ipcRenderer.invoke('island:test'),
+  rotinaGet: () => ipcRenderer.invoke('rotina:get'),
+  rotinaSet: (p) => ipcRenderer.invoke('rotina:set', p),
+  aguaBebi: (n) => ipcRenderer.invoke('rotina:bebi', n),
+  lembreteAdd: (texto, quando) => ipcRenderer.invoke('rotina:lembreteAdd', texto, quando),
+  lembreteDel: (id) => ipcRenderer.invoke('rotina:lembreteDel', id),
+  desktopScan: () => ipcRenderer.invoke('desktop:scan'),
+  desktopApply: () => ipcRenderer.invoke('desktop:apply'),
+  desktopUndo: () => ipcRenderer.invoke('desktop:undo')
 });

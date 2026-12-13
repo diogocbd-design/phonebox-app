@@ -1,8 +1,8 @@
 {
   "name": "phonebox-app",
   "productName": "Virtual Deck",
-  "version": "3.1.1",
-  "description": "Virtual Deck: painel, tarefas do Google, baterias e deck de botões",
+  "version": "3.2.2",
+  "description": "Virtual Deck: painel, tarefas do Google, baterias, rotina e deck de botões",
   "author": "Virtual Deck",
   "main": "main.js",
   "scripts": {
@@ -26,6 +26,9 @@
       "tasks.js",
       "battery.js",
       "weather.js",
+      "island.js",
+      "rotina.js",
+      "desktop.js",
       "keysender.ps1",
       "renderer/**/*",
       "assets/**/*",

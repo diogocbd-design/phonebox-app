@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>Virtual Deck — Rotina</title>
+<link rel="stylesheet" href="editor.css">
+<style>
+  body { display: block; overflow-y: auto; }
+  main { display: block; max-width: 760px; margin: 0 auto; padding: 22px 24px 40px; }
+  @media (max-width: 560px) { .grid3, .lemb { grid-template-columns: 1fr; } }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 18px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin-bottom: 14px; }
+  section h2 { font-size: 15px; margin: 0 0 2px; display: flex; align-items: center; gap: 8px; }
+  section p.d { color: var(--muted); margin: 0 0 6px; font-size: 12.5px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .copos { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+  .copos .n { font-size: 30px; font-weight: 700; min-width: 70px; }
+  .copos .n small { font-size: 13px; color: var(--muted); font-weight: 400; }
+  .barra { flex: 1; height: 10px; background: var(--panel2); border-radius: 99px; overflow: hidden; }
+  .barra i { display: block; height: 100%; background: #38bdf8; width: 0; transition: width .3s; }
+  ul { list-style: none; padding: 0; margin: 10px 0 0; }
+  li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+  li .q { color: var(--muted); font-size: 12px; min-width: 110px; }
+  li .tx { flex: 1; }
+  li.feito .tx { text-decoration: line-through; color: var(--muted); }
+  .lemb { display: grid; grid-template-columns: 1fr 190px auto; gap: 8px; margin-top: 10px; }
+  .grupos { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-top: 12px; }
+  .g { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .g b { display: block; margin-bottom: 4px; }
+  .g span { display: block; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .msg { color: var(--muted); margin-top: 10px; font-size: 12.5px; }
+  .ok { color: #34d399; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Rotina</h1>
+  <p class="sub">Os avisos aparecem na ilha, no topo da tela. Ela não rouba o foco e se esconde com jogo ou vídeo em tela cheia.
+    <button class="ghost" id="testar" style="margin-left:6px">Mostrar a ilha</button></p>
+
+  <section>
+    <h2>💧 Água</h2>
+    <p class="d">Lembra de hora em hora e conta os copos. Zera todo dia.</p>
+    <label class="check"><input type="checkbox" id="aOn"> Lembrar de beber água</label>
+    <div class="grid3">
+      <label>Meta (copos por dia)<input type="number" id="aMeta" min="1" max="30"></label>
+      <label>Tamanho do copo (ml)<input type="number" id="aMl" min="50" max="1000" step="50"></label>
+      <label>Lembrar a cada (min)<input type="number" id="aCada" min="15" max="240" step="5"></label>
+    </div>
+    <div class="copos">
+      <div class="n" id="aN">0 <small>de 8</small></div>
+      <div class="barra"><i id="aBar"></i></div>
+      <button class="ghost" id="aMenos">−1</button>
+      <button id="aMais">Bebi 💧</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>👀 Olhos e alongamento</h2>
+    <p class="d">Pausa curta para os olhos (olhar longe por 20 s) e um lembrete para levantar e alongar.</p>
+    <label class="check"><input type="checkbox" id="oOn"> Lembrar de descansar</label>
+    <div class="grid3">
+      <label>Olhos a cada (min)<input type="number" id="oCada" min="5" max="120" step="5"></label>
+      <label>Alongar a cada (min, 0 = não)<input type="number" id="oAl" min="0" max="480" step="15"></label>
+      <label>Silêncio (de – até)<div class="inline"><input type="number" id="sDe" min="0" max="23"> <input type="number" id="sAte" min="0" max="23"></div></label>
+    </div>
+  </section>
+
+  <section>
+    <h2>⏰ Lembretes</h2>
+    <p class="d">Na hora marcada a ilha abre com <b>Feito</b> ou <b>Adiar 10 min</b>. Lembretes tocam mesmo no horário de silêncio.</p>
+    <div class="lemb">
+      <input id="lTx" placeholder="Ex.: Ligar pro cliente" maxlength="200">
+      <input id="lQ" type="datetime-local">
+      <button id="lAdd">Adicionar</button>
+    </div>
+    <ul id="lList"></ul>
+  </section>
+
+  <section>
+    <h2>🗂️ Arrumar a Área de Trabalho</h2>
+    <p class="d">Separa os arquivos soltos em pastas por tipo. Mostra antes de mexer, só move (nunca apaga) e tem Desfazer.
+      Atalhos e pastas ficam onde estão.</p>
+    <div class="inline">
+      <button class="ghost" id="dVer">Ver o que vai mudar</button>
+      <button id="dArr" disabled>Arrumar</button>
+      <button class="ghost" id="dDesf">Desfazer a última</button>
+    </div>
+    <div class="grupos" id="dGr"></div>
+    <div class="msg" id="dMsg"></div>
+  </section>
+</main>
+<script src="rotina-ui.js"></script>
+</body>
+</html>

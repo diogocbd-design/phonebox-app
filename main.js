@@ -9,6 +9,9 @@ const phonebox = require('./phonebox');
 const tasks = require('./tasks');
 const battery = require('./battery');
 const weather = require('./weather');
+const island = require('./island');
+const rotina = require('./rotina');
+const desktop = require('./desktop');
 
 // O app se chama "PhoneBox". As configurações dele ficam em %APPDATA%\PhoneBox App, separadas das do
 // programa PhoneBox em si (%APPDATA%\PhoneBox), que não podem ser misturadas.
@@ -317,6 +320,20 @@ function openEditor() {
   editorWin.on('closed', () => { editorWin = null; });
 }
 
+// ---------- Rotina (água, olhos, lembretes) e Área de Trabalho ----------
+let rotinaWin = null;
+function openRotina() {
+  if (rotinaWin && !rotinaWin.isDestroyed()) { if (rotinaWin.isMinimized()) rotinaWin.restore(); rotinaWin.show(); rotinaWin.focus(); return; }
+  rotinaWin = new BrowserWindow({
+    width: 820, height: 860, minWidth: 620, minHeight: 500,
+    title: 'Virtual Deck — Rotina', backgroundColor: '#0d0f16', autoHideMenuBar: true, icon: phonebox.appIcon(),
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false }
+  });
+  rotinaWin.setMenu(null);
+  rotinaWin.loadFile(path.join(__dirname, 'renderer', 'rotina.html'));
+  rotinaWin.on('closed', () => { rotinaWin = null; });
+}
+
 // deck flutuante de botões (extra): liga/desliga e lembra a escolha
 function toggleDeck() {
   if (!deckWin) return;
@@ -393,6 +410,11 @@ function updateTrayMenu() {
     { label: 'Baterias', submenu: [
       { label: 'Atualizar agora', click: () => battery.syncNow().then(r => { if (tray) tray.setToolTip(('Virtual Deck — ' + r.msg).slice(0, 127)); }) }
     ] },
+    { label: 'Rotina', submenu: [
+      { label: 'Bebi um copo de água 💧', click: () => rotina.bebi(1) },
+      { label: 'Água, olhos e lembretes…', click: openRotina },
+      { label: 'Arrumar a Área de Trabalho…', click: openRotina }
+    ] },
     { label: 'Extras', submenu: [
       { label: 'Deck de botões flutuante', type: 'checkbox', checked: deckOn, click: toggleDeck },
       { label: 'Mostrar no deck', submenu: [
@@ -408,7 +430,7 @@ function updateTrayMenu() {
       { label: 'Só ficar em segundo plano', type: 'radio', checked: startupAction() === 'background', click: () => setStartupAction('background') }
     ] },
     { type: 'separator' },
-    { label: 'Sair (fecha o PhoneBox inteiro)', click: async () => { app.isQuitting = true; await phonebox.stopAgent(); app.quit(); } }
+    { label: 'Sair (fecha o Virtual Deck inteiro)', click: async () => { app.isQuitting = true; await phonebox.stopAgent(); app.quit(); } }
   ]));
 }
 
@@ -417,7 +439,7 @@ ipcMain.handle('config:get', () => config);
 ipcMain.handle('config:save', (_e, c) => {
   const oldShortcut = config.settings.toggleShortcut;
   // posição, tamanho do painel e modo de exibição são controlados pelas janelas, não pelo editor
-  for (const k of ['position', 'panelBounds', 'view', 'appBounds', 'appMaximized', 'tasks', 'startupAction', 'autostartConfigured', 'autostartWanted', 'agentBuild', 'deckVisible']) c.settings[k] = config.settings[k];
+  for (const k of ['position', 'panelBounds', 'view', 'appBounds', 'appMaximized', 'tasks', 'startupAction', 'autostartConfigured', 'autostartWanted', 'agentBuild', 'deckVisible', 'rotina']) c.settings[k] = config.settings[k];
   config = c;
   saveConfig();
   applyDeckSettings();
@@ -429,6 +451,16 @@ ipcMain.handle('action:run', async (_e, a) => {
   try { await runAction(a); return { ok: true }; } catch (e) { return { ok: false, error: e.message }; }
 });
 ipcMain.handle('editor:open', () => openEditor());
+ipcMain.handle('island:action', (_e, id, action) => island.answer(id, action));
+ipcMain.handle('island:test', () => rotina.testar());
+ipcMain.handle('rotina:get', () => rotina.get());
+ipcMain.handle('rotina:set', (_e, p) => rotina.set(p || {}));
+ipcMain.handle('rotina:bebi', (_e, n) => { rotina.bebi(Number(n) || 1); return rotina.get(); });
+ipcMain.handle('rotina:lembreteAdd', (_e, texto, quando) => { rotina.addLembrete(texto, quando); return rotina.get(); });
+ipcMain.handle('rotina:lembreteDel', (_e, id) => { rotina.delLembrete(id); return rotina.get(); });
+ipcMain.handle('desktop:scan', () => desktop.scan());
+ipcMain.handle('desktop:apply', () => desktop.apply());
+ipcMain.handle('desktop:undo', () => desktop.undo());
 ipcMain.handle('deck:hide', () => { deckWin.hide(); config.settings.deckVisible = false; saveConfig(); updateTrayMenu(); });
 ipcMain.handle('deck:show', () => { deckWin.showInactive(); updateTrayMenu(); });
 ipcMain.handle('view:switch', (_e, v) => switchView(v));
@@ -550,7 +582,7 @@ app.whenReady().then(() => {
   config = loadConfig();
   saveConfig();
   startKeySender();
-  phonebox.init({ getConfig: () => config, saveConfig, onVisibility: () => updateTrayMenu() });
+  phonebox.init({ getConfig: () => config, saveConfig, onVisibility: () => updateTrayMenu(), onRotina: () => openRotina() });
   createDeck();
   firstRunAutostart();
   phonebox.keepAlive();
@@ -566,6 +598,7 @@ app.whenReady().then(() => {
   tasks.start({ getConfig: () => config });
   battery.start();
   weather.start();
+  rotina.start({ getConfig: () => config, saveConfig });
   tray = new Tray(nativeImage.createFromPath(phonebox.appIcon()).resize({ width: 16, height: 16 }));
   tray.setToolTip('Virtual Deck');
   tray.on('click', () => phonebox.openApp());

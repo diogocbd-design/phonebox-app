@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>Virtual Deck — ilha</title>
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none;
+    font-family: "Segoe UI", system-ui, sans-serif; color: #f2f4fa; }
+  body { display: flex; justify-content: center; align-items: flex-start; padding-top: 4px; }
+  .ilha { width: 424px; box-sizing: border-box; background: #0b0c10; border-radius: 26px; padding: 14px 16px 14px 14px;
+    display: grid; grid-template-columns: 46px 1fr; gap: 4px 12px; align-items: center;
+    box-shadow: 0 10px 30px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.07);
+    transform: translateY(-140%); opacity: 0; transition: transform .32s cubic-bezier(.2,.9,.3,1.2), opacity .2s; }
+  .ilha.on { transform: translateY(0); opacity: 1; }
+  .ico { grid-row: span 2; width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center;
+    font-size: 26px; background: rgba(255,255,255,.07); }
+  .t { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .x { font-size: 12.5px; color: #a5abbd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bts { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+  button { border: 0; border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 12.5px; font-weight: 600;
+    color: #e7e9f3; background: rgba(255,255,255,.1); cursor: pointer; }
+  button:hover { background: rgba(255,255,255,.18); }
+  button.p { background: #2dd4bf; color: #04221d; }
+  button.p:hover { background: #5eead4; }
+</style>
+</head>
+<body>
+<div class="ilha" id="ilha">
+  <div class="ico" id="ico">💧</div>
+  <div class="t" id="t"></div>
+  <div class="x" id="x"></div>
+  <div class="bts" id="bts"></div>
+</div>
+<script src="island-ui.js"></script>
+</body>
+</html>
