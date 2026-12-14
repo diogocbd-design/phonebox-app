@@ -320,6 +320,15 @@ function openEditor() {
   editorWin.on('closed', () => { editorWin = null; });
 }
 
+// ---------- Ilha: lugar (topo/baixo) e monitor ----------
+function ilhaLugar() { const i = config.settings.ilha || {}; return { lugar: i.lugar === 'baixo' ? 'baixo' : 'topo', monitor: i.monitor ?? null }; }
+function setIlha(p) {
+  config.settings.ilha = { ...ilhaLugar(), ...p };
+  saveConfig();
+  island.reposition();
+  updateTrayMenu();
+}
+
 // ---------- Rotina (água, olhos, lembretes) e Área de Trabalho ----------
 let rotinaWin = null;
 function openRotina() {
@@ -410,9 +419,20 @@ function updateTrayMenu() {
     { label: 'Baterias', submenu: [
       { label: 'Atualizar agora', click: () => battery.syncNow().then(r => { if (tray) tray.setToolTip(('Virtual Deck — ' + r.msg).slice(0, 127)); }) }
     ] },
-    { label: 'Rotina', submenu: [
-      { label: 'Mostrar a ilha no topo da tela', type: 'checkbox', checked: config.settings.ilhaOculta !== true,
+    { label: 'Ilha', submenu: [
+      { label: 'Mostrar a ilha', type: 'checkbox', checked: config.settings.ilhaOculta !== true,
         click: (i) => { config.settings.ilhaOculta = !i.checked; saveConfig(); island.setHidden(!i.checked); } },
+      { type: 'separator' },
+      { label: 'No topo da tela', type: 'radio', checked: ilhaLugar().lugar !== 'baixo', click: () => setIlha({ lugar: 'topo' }) },
+      { label: 'Embaixo, acima da barra de tarefas', type: 'radio', checked: ilhaLugar().lugar === 'baixo', click: () => setIlha({ lugar: 'baixo' }) },
+      { type: 'separator' },
+      { label: 'Monitor', submenu: island.displays().map(d => ({
+        label: d.nome, type: 'radio',
+        checked: ilhaLugar().monitor != null ? String(ilhaLugar().monitor) === String(d.id) : d.principal,
+        click: () => setIlha({ monitor: d.principal ? null : d.id })
+      })) }
+    ] },
+    { label: 'Rotina', submenu: [
       { label: 'Bebi um copo de água 💧', click: () => rotina.bebi(1) },
       { label: 'Água, olhos e lembretes…', click: openRotina },
       { label: 'Arrumar a Área de Trabalho…', click: openRotina }
@@ -441,7 +461,7 @@ ipcMain.handle('config:get', () => config);
 ipcMain.handle('config:save', (_e, c) => {
   const oldShortcut = config.settings.toggleShortcut;
   // posição, tamanho do painel e modo de exibição são controlados pelas janelas, não pelo editor
-  for (const k of ['position', 'panelBounds', 'view', 'appBounds', 'appMaximized', 'tasks', 'startupAction', 'autostartConfigured', 'autostartWanted', 'agentBuild', 'deckVisible', 'rotina', 'ilhaOculta']) c.settings[k] = config.settings[k];
+  for (const k of ['position', 'panelBounds', 'view', 'appBounds', 'appMaximized', 'tasks', 'startupAction', 'autostartConfigured', 'autostartWanted', 'agentBuild', 'deckVisible', 'rotina', 'ilhaOculta', 'ilha']) c.settings[k] = config.settings[k];
   config = c;
   saveConfig();
   applyDeckSettings();
@@ -605,6 +625,7 @@ app.whenReady().then(() => {
   rotina.start({ getConfig: () => config, saveConfig });
   island.start({
     hidden: config.settings.ilhaOculta === true,
+    place: () => ilhaLugar(),
     extra: () => rotina.resumo(),
     handlers: {
       'island:bebi': () => rotina.bebi(1),
@@ -617,6 +638,9 @@ app.whenReady().then(() => {
   tray.setToolTip('Virtual Deck');
   tray.on('click', () => phonebox.openApp());
   updateTrayMenu();
+  // monitor ligado/desligado: a lista de monitores da ilha no menu acompanha
+  screen.on('display-added', updateTrayMenu);
+  screen.on('display-removed', updateTrayMenu);
   registerShortcut();
   screen.on('display-removed', () => {
     const size = deckSize();

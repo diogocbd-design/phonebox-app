@@ -110,6 +110,8 @@ function avisoLembrete(l) {
   });
 }
 function addLembrete(texto, quando) {
+  texto = String(texto || '').trim();
+  if (!texto || !Number.isFinite(Number(quando))) return null; // sem texto ou hora inválida: não cria
   const r = R();
   const l = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), texto: String(texto).slice(0, 200), quando: Number(quando), feito: false };
   r.lembretes.push(l);

@@ -24,6 +24,8 @@ contextBridge.exposeInMainWorld('deck', {
   tasksSet: (t) => ipcRenderer.invoke('tasks:set', t),
   // ilha e rotina (água, olhos, lembretes) e "Arrumar a Área de Trabalho"
   onIslandState: (fn) => ipcRenderer.on('island:state', (_e, s) => fn(s)),
+  onIslandData: (fn) => ipcRenderer.on('island:data', (_e, d) => fn(d)),
+  islandMedia: (acao) => ipcRenderer.invoke('island:media', acao),
   islandAction: (id, action) => ipcRenderer.invoke('island:action', id, action),
   islandOpen: (page) => ipcRenderer.invoke('island:open', page),
   islandClose: () => ipcRenderer.invoke('island:close'),
