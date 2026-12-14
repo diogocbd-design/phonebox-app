@@ -2,35 +2,107 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src http://127.0.0.1:8765; img-src 'self' data: http://127.0.0.1:8765">
 <title>Virtual Deck — ilha</title>
-<style>
-  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; user-select: none;
-    font-family: "Segoe UI", system-ui, sans-serif; color: #f2f4fa; }
-  body { display: flex; justify-content: center; align-items: flex-start; padding-top: 4px; }
-  .ilha { width: 424px; box-sizing: border-box; background: #0b0c10; border-radius: 26px; padding: 14px 16px 14px 14px;
-    display: grid; grid-template-columns: 46px 1fr; gap: 4px 12px; align-items: center;
-    box-shadow: 0 10px 30px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.07);
-    transform: translateY(-140%); opacity: 0; transition: transform .32s cubic-bezier(.2,.9,.3,1.2), opacity .2s; }
-  .ilha.on { transform: translateY(0); opacity: 1; }
-  .ico { grid-row: span 2; width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center;
-    font-size: 26px; background: rgba(255,255,255,.07); }
-  .t { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .x { font-size: 12.5px; color: #a5abbd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .bts { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
-  button { border: 0; border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 12.5px; font-weight: 600;
-    color: #e7e9f3; background: rgba(255,255,255,.1); cursor: pointer; }
-  button:hover { background: rgba(255,255,255,.18); }
-  button.p { background: #2dd4bf; color: #04221d; }
-  button.p:hover { background: #5eead4; }
-</style>
+<link rel="stylesheet" href="island.css">
 </head>
 <body>
-<div class="ilha" id="ilha">
-  <div class="ico" id="ico">💧</div>
-  <div class="t" id="t"></div>
-  <div class="x" id="x"></div>
-  <div class="bts" id="bts"></div>
+<div id="ilha" class="ilha pill">
+  <!-- recolhida: entalhe com a hora -->
+  <button id="pill" class="pillrow" title="Abrir a ilha">
+    <span class="luz" id="luz"></span>
+    <span class="hora" id="hora">--:--</span>
+    <span class="mini" id="mini"></span>
+  </button>
+
+  <!-- aberta -->
+  <div id="painel" class="aberta">
+    <header>
+      <span class="luz"></span>
+      <b id="titulo">Painel</b>
+      <span class="sp"></span>
+      <button class="ic" id="bRotina" title="Configurar rotina">⚙</button>
+      <button class="ic" id="bFechar" title="Recolher">✕</button>
+    </header>
+
+    <section class="pagina" data-p="painel">
+      <div class="cards3">
+        <div class="card"><h4>Meu PC</h4>
+          <div class="lin"><span>CPU</span><b id="pcCpu">–</b></div><div class="bar"><i id="pcCpuB"></i></div>
+          <div class="lin"><span>RAM</span><b id="pcRam">–</b></div><div class="bar"><i id="pcRamB" class="roxo"></i></div>
+          <div class="lin"><span>GPU</span><b id="pcGpu">–</b></div><div class="bar"><i id="pcGpuB" class="verde"></i></div>
+        </div>
+        <div class="card"><h4>Foco</h4><div class="grande" id="pFoco">25:00</div><div class="sub" id="pFocoS">Parado</div></div>
+        <div class="card"><h4>Hoje</h4>
+          <div class="lin"><span>💧 Água</span><b id="pAgua">–</b></div>
+          <div class="lin"><span>✅ Tarefas</span><b id="pTar">–</b></div>
+          <div class="lin"><span>⏰ Próximo</span><b id="pLem" class="corta">–</b></div>
+          <div class="lin"><span>🌡️ Clima</span><b id="pClima">–</b></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pagina" data-p="agua">
+      <div class="linha">
+        <div><div class="enorme" id="aN">0</div><div class="sub" id="aS">de 8 copos</div></div>
+        <div class="copos" id="aCopos"></div>
+        <button class="pri grande-bt" id="aBebi">Bebi 💧</button>
+      </div>
+    </section>
+
+    <section class="pagina" data-p="foco">
+      <div class="linha">
+        <svg class="anel" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="fundo"/><circle cx="60" cy="60" r="52" class="frente" id="fAnel"/>
+          <text x="60" y="68" text-anchor="middle" id="fTxt">25:00</text></svg>
+        <div class="col">
+          <div class="t2">Hora de focar</div>
+          <div class="sub">Um timer do tamanho que você quiser.</div>
+          <div class="chips" id="fDur"></div>
+          <div class="bts"><button class="pri" id="fGo">Começar</button><button id="fZera">Zerar</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="pagina" data-p="lembretes">
+      <div class="lembs">
+        <ul id="lList"></ul>
+        <form id="lForm" class="add">
+          <input id="lTx" placeholder="Novo lembrete…" maxlength="200" autocomplete="off">
+          <select id="lQ"><option value="10">em 10 min</option><option value="30">em 30 min</option><option value="60" selected>em 1 hora</option><option value="120">em 2 horas</option><option value="h">às…</option></select>
+          <input id="lH" type="time" hidden>
+          <button class="pri">+</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="pagina" data-p="musica">
+      <div class="linha">
+        <img id="mArt" class="art" alt="">
+        <div class="col"><div class="t2 corta" id="mT">Nada tocando</div><div class="sub corta" id="mA"></div>
+          <div class="bts"><button id="mPrev">⏮</button><button class="pri" id="mPlay">⏯</button><button id="mNext">⏭</button></div></div>
+      </div>
+    </section>
+
+    <section class="pagina" data-p="clima">
+      <div class="linha">
+        <div class="enorme" id="cIco">⛅</div>
+        <div class="col"><div class="enorme" id="cT">–°</div><div class="sub" id="cD"></div></div>
+        <div class="horas" id="cH"></div>
+      </div>
+    </section>
+
+    <!-- aviso que abriu a ilha (água, lembrete, olhos, foco) -->
+    <div id="aviso" class="aviso" hidden>
+      <div class="avIco" id="avIco">⏰</div>
+      <div class="col"><div class="t2" id="avT"></div><div class="sub" id="avX"></div></div>
+      <div class="bts" id="avB"></div>
+    </div>
+
+    <footer>
+      <div class="pontos" id="pontos"></div>
+      <nav id="abas"></nav>
+    </footer>
+  </div>
 </div>
 <script src="island-ui.js"></script>
 </body>

@@ -411,6 +411,8 @@ function updateTrayMenu() {
       { label: 'Atualizar agora', click: () => battery.syncNow().then(r => { if (tray) tray.setToolTip(('Virtual Deck — ' + r.msg).slice(0, 127)); }) }
     ] },
     { label: 'Rotina', submenu: [
+      { label: 'Mostrar a ilha no topo da tela', type: 'checkbox', checked: config.settings.ilhaOculta !== true,
+        click: (i) => { config.settings.ilhaOculta = !i.checked; saveConfig(); island.setHidden(!i.checked); } },
       { label: 'Bebi um copo de água 💧', click: () => rotina.bebi(1) },
       { label: 'Água, olhos e lembretes…', click: openRotina },
       { label: 'Arrumar a Área de Trabalho…', click: openRotina }
@@ -439,7 +441,7 @@ ipcMain.handle('config:get', () => config);
 ipcMain.handle('config:save', (_e, c) => {
   const oldShortcut = config.settings.toggleShortcut;
   // posição, tamanho do painel e modo de exibição são controlados pelas janelas, não pelo editor
-  for (const k of ['position', 'panelBounds', 'view', 'appBounds', 'appMaximized', 'tasks', 'startupAction', 'autostartConfigured', 'autostartWanted', 'agentBuild', 'deckVisible', 'rotina']) c.settings[k] = config.settings[k];
+  for (const k of ['position', 'panelBounds', 'view', 'appBounds', 'appMaximized', 'tasks', 'startupAction', 'autostartConfigured', 'autostartWanted', 'agentBuild', 'deckVisible', 'rotina', 'ilhaOculta']) c.settings[k] = config.settings[k];
   config = c;
   saveConfig();
   applyDeckSettings();
@@ -575,6 +577,8 @@ function removeOldShortcuts() {
   ]) { try { if (fs.existsSync(p)) fs.unlinkSync(p); } catch {} }
 }
 
+app.on('before-quit', () => island.stop()); // fecha o vigia de tela cheia da ilha
+
 // abrir o app de novo (menu Iniciar, atalho) só traz a janela do PhoneBox para a frente
 app.on('second-instance', () => phonebox.openApp());
 app.whenReady().then(() => {
@@ -599,6 +603,16 @@ app.whenReady().then(() => {
   battery.start();
   weather.start();
   rotina.start({ getConfig: () => config, saveConfig });
+  island.start({
+    hidden: config.settings.ilhaOculta === true,
+    extra: () => rotina.resumo(),
+    handlers: {
+      'island:bebi': () => rotina.bebi(1),
+      'island:foco': (cmd, min) => rotina.focoCmd(cmd, min),
+      'island:lembrete': (op, a, b) => op === 'add' ? rotina.addLembrete(a, b) : rotina.delLembrete(a),
+      'island:rotina': () => openRotina()
+    }
+  });
   tray = new Tray(nativeImage.createFromPath(phonebox.appIcon()).resize({ width: 16, height: 16 }));
   tray.setToolTip('Virtual Deck');
   tray.on('click', () => phonebox.openApp());

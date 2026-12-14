@@ -36,6 +36,7 @@ async function push(key, body) {
   try { await net.fetch(PUSH + key, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); } catch {}
 }
 function pushAll() {
+  try { island.refresh(); } catch {}
   const r = R(), a = r.agua;
   const faltam = Math.max(0, a.meta - a.copos);
   push('agua', {
@@ -141,11 +142,41 @@ function tick() {
   }
 }
 
+// ---------- foco (timer da ilha) ----------
+const foco = { duracaoMin: 25, fimEm: 0, restanteMs: 25 * 60000, rodando: false };
+function focoCmd(cmd, min) {
+  const now = Date.now();
+  if (cmd === 'duracao' && !foco.rodando) { foco.duracaoMin = Math.max(1, Math.min(180, Number(min) || 25)); foco.restanteMs = foco.duracaoMin * 60000; }
+  if (cmd === 'comecar' && !foco.rodando) { foco.fimEm = now + foco.restanteMs; foco.rodando = true; }
+  if (cmd === 'pausar' && foco.rodando) { foco.restanteMs = Math.max(0, foco.fimEm - now); foco.rodando = false; }
+  if (cmd === 'zerar') { foco.rodando = false; foco.restanteMs = foco.duracaoMin * 60000; }
+  island.refresh();
+  return resumo();
+}
+function checaFoco() {
+  if (!foco.rodando || Date.now() < foco.fimEm) return;
+  foco.rodando = false; foco.restanteMs = foco.duracaoMin * 60000;
+  island.notify({ id: 'foco-fim', icon: '🎯', title: 'Foco concluído!', text: `${foco.duracaoMin} minutos de foco. Hora de uma pausa.`,
+    actions: [{ id: 'ok', label: 'Beleza', primary: true }], timeoutSec: 60 });
+}
+
+/** O que a ilha mostra (água, lembretes, foco, silêncio). */
+function resumo() {
+  const r = R(), a = r.agua, now = Date.now();
+  return {
+    agua: { copos: a.copos, meta: a.meta, ml: a.ml, on: a.on },
+    lembretes: r.lembretes.filter(l => !l.feito).sort((x, y) => x.quando - y.quando).slice(0, 6).map(l => ({ id: l.id, texto: l.texto, quando: l.quando })),
+    foco: { duracaoMin: foco.duracaoMin, rodando: foco.rodando, restanteMs: foco.rodando ? Math.max(0, foco.fimEm - now) : foco.restanteMs },
+    quieto: quieto(r)
+  };
+}
+
 function start(opts) {
   getConfig = opts.getConfig; saveConfig = opts.saveConfig;
   R(); saveConfig();
   clearInterval(timer);
   timer = setInterval(tick, 30000);
+  setInterval(checaFoco, 1000);
   setTimeout(() => { pushAll(); tick(); }, 12000);
 }
 
@@ -157,8 +188,8 @@ function set(patch) {
   return r;
 }
 function testar() {
-  island.notify({ id: 'teste', icon: '🐒', title: 'Oi! Eu sou a ilha do Virtual Deck', text: 'É aqui que aparecem água, olhos e lembretes.',
+  island.notify({ id: 'teste', icon: '✨', title: 'Oi! Eu sou a ilha do Virtual Deck', text: 'É aqui que aparecem água, olhos, foco e lembretes.',
     actions: [{ id: 'ok', label: 'Legal', primary: true }], timeoutSec: 20 });
 }
 
-module.exports = { start, get, set, bebi, addLembrete, delLembrete, testar, pushAll, tick };
+module.exports = { start, get, set, bebi, addLembrete, delLembrete, testar, pushAll, tick, resumo, focoCmd };

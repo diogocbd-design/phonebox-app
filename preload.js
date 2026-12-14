@@ -23,11 +23,16 @@ contextBridge.exposeInMainWorld('deck', {
   tasksGet: () => ipcRenderer.invoke('tasks:get'),
   tasksSet: (t) => ipcRenderer.invoke('tasks:set', t),
   // ilha e rotina (água, olhos, lembretes) e "Arrumar a Área de Trabalho"
-  onIsland: (fn) => {
-    ipcRenderer.on('island:show', (_e, item) => fn({ kind: 'show', item }));
-    ipcRenderer.on('island:hide', () => fn({ kind: 'hide' }));
-  },
+  onIslandState: (fn) => ipcRenderer.on('island:state', (_e, s) => fn(s)),
   islandAction: (id, action) => ipcRenderer.invoke('island:action', id, action),
+  islandOpen: (page) => ipcRenderer.invoke('island:open', page),
+  islandClose: () => ipcRenderer.invoke('island:close'),
+  islandPage: (page) => ipcRenderer.invoke('island:page', page),
+  islandMouse: (dentro) => ipcRenderer.invoke('island:mouse', dentro),
+  islandBebi: () => ipcRenderer.invoke('island:bebi'),
+  islandFoco: (cmd, min) => ipcRenderer.invoke('island:foco', cmd, min),
+  islandLembrete: (op, a, b) => ipcRenderer.invoke('island:lembrete', op, a, b),
+  islandRotina: () => ipcRenderer.invoke('island:rotina'),
   islandTest: () => ipcRenderer.invoke('island:test'),
   rotinaGet: () => ipcRenderer.invoke('rotina:get'),
   rotinaSet: (p) => ipcRenderer.invoke('rotina:set', p),
