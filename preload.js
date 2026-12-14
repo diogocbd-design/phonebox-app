@@ -35,6 +35,7 @@ contextBridge.exposeInMainWorld('deck', {
   islandFoco: (cmd, min) => ipcRenderer.invoke('island:foco', cmd, min),
   islandLembrete: (op, a, b) => ipcRenderer.invoke('island:lembrete', op, a, b),
   islandRotina: () => ipcRenderer.invoke('island:rotina'),
+  islandMenu: () => ipcRenderer.invoke('island:menu'),
   islandTest: () => ipcRenderer.invoke('island:test'),
   rotinaGet: () => ipcRenderer.invoke('rotina:get'),
   rotinaSet: (p) => ipcRenderer.invoke('rotina:set', p),

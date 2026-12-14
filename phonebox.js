@@ -241,6 +241,7 @@ async function openApp() {
     Menu.buildFromTemplate([
       { label: '✏️  Personalizar páginas e blocos…', accelerator: 'F2', click: () => openSettings() },
       { label: '💧  Rotina: água, olhos, lembretes e Área de Trabalho…', click: () => onRotina() },
+      ...ilhaMenu(),
       { type: 'separator' },
       { label: 'Recarregar', accelerator: 'F5', click: () => loadInto(appWin.webContents) },
       { label: 'Tela cheia', accelerator: 'F11', click: () => appWin.setFullScreen(!appWin.isFullScreen()) }
@@ -307,7 +308,7 @@ async function loadInto(wc) {
   else wc.loadURL(loadingPage(isInstalled() ? 'O painel não respondeu.<br>Aperte F5 para tentar de novo.' : 'O PhoneBox não está instalado.'));
 }
 
-let onRotina = () => {};
-function init(opts) { getConfig = opts.getConfig; saveConfig = opts.saveConfig; onVisibility = opts.onVisibility; onRotina = opts.onRotina || onRotina; }
+let onRotina = () => {}, ilhaMenu = () => [];
+function init(opts) { getConfig = opts.getConfig; saveConfig = opts.saveConfig; onVisibility = opts.onVisibility; onRotina = opts.onRotina || onRotina; ilhaMenu = opts.ilhaMenu || ilhaMenu; }
 
 module.exports = { init, show, hide, isVisible, reload, applySettings, isInstalled, openApp, toggleApp, reloadApp, keepAlive, ensureAgent, stopAgent, appIcon, openSettings, APP_FLAG, SETTINGS_URL, window: () => win };

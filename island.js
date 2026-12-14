@@ -219,4 +219,4 @@ function start(opts) {
 
 function stop() { stopped = true; try { watcher && watcher.kill(); } catch {} }
 
-module.exports = { start, stop, notify, answer, isShowing, fullscreenBusy, refresh, setHidden, reposition, displays };
+module.exports = { start, stop, notify, answer, isShowing, fullscreenBusy, refresh, setHidden, reposition, displays, window: () => (win && !win.isDestroyed() ? win : null) };

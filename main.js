@@ -328,6 +328,22 @@ function setIlha(p) {
   island.reposition();
   updateTrayMenu();
 }
+// as mesmas opções aparecem na bandeja, no botão direito da ilha e no botão direito do painel
+function ilhaMenuItens(comMostrar) {
+  const L = ilhaLugar();
+  return [
+    ...(comMostrar ? [{ label: 'Mostrar a ilha', type: 'checkbox', checked: config.settings.ilhaOculta !== true,
+      click: (i) => { config.settings.ilhaOculta = !i.checked; saveConfig(); island.setHidden(!i.checked); updateTrayMenu(); } }, { type: 'separator' }] : []),
+    { label: '⬆  No topo da tela', type: 'radio', checked: L.lugar !== 'baixo', click: () => setIlha({ lugar: 'topo' }) },
+    { label: '⬇  Embaixo, acima da barra de tarefas', type: 'radio', checked: L.lugar === 'baixo', click: () => setIlha({ lugar: 'baixo' }) },
+    { type: 'separator' },
+    ...island.displays().map(d => ({
+      label: '🖥  ' + d.nome, type: 'radio',
+      checked: L.monitor != null && island.displays().some(x => String(x.id) === String(L.monitor)) ? String(L.monitor) === String(d.id) : d.principal,
+      click: () => setIlha({ monitor: d.principal ? null : d.id })
+    }))
+  ];
+}
 
 // ---------- Rotina (água, olhos, lembretes) e Área de Trabalho ----------
 let rotinaWin = null;
@@ -419,19 +435,7 @@ function updateTrayMenu() {
     { label: 'Baterias', submenu: [
       { label: 'Atualizar agora', click: () => battery.syncNow().then(r => { if (tray) tray.setToolTip(('Virtual Deck — ' + r.msg).slice(0, 127)); }) }
     ] },
-    { label: 'Ilha', submenu: [
-      { label: 'Mostrar a ilha', type: 'checkbox', checked: config.settings.ilhaOculta !== true,
-        click: (i) => { config.settings.ilhaOculta = !i.checked; saveConfig(); island.setHidden(!i.checked); } },
-      { type: 'separator' },
-      { label: 'No topo da tela', type: 'radio', checked: ilhaLugar().lugar !== 'baixo', click: () => setIlha({ lugar: 'topo' }) },
-      { label: 'Embaixo, acima da barra de tarefas', type: 'radio', checked: ilhaLugar().lugar === 'baixo', click: () => setIlha({ lugar: 'baixo' }) },
-      { type: 'separator' },
-      { label: 'Monitor', submenu: island.displays().map(d => ({
-        label: d.nome, type: 'radio',
-        checked: ilhaLugar().monitor != null ? String(ilhaLugar().monitor) === String(d.id) : d.principal,
-        click: () => setIlha({ monitor: d.principal ? null : d.id })
-      })) }
-    ] },
+    { label: 'Ilha', submenu: ilhaMenuItens(true) },
     { label: 'Rotina', submenu: [
       { label: 'Bebi um copo de água 💧', click: () => rotina.bebi(1) },
       { label: 'Água, olhos e lembretes…', click: openRotina },
@@ -606,7 +610,8 @@ app.whenReady().then(() => {
   config = loadConfig();
   saveConfig();
   startKeySender();
-  phonebox.init({ getConfig: () => config, saveConfig, onVisibility: () => updateTrayMenu(), onRotina: () => openRotina() });
+  phonebox.init({ getConfig: () => config, saveConfig, onVisibility: () => updateTrayMenu(), onRotina: () => openRotina(),
+    ilhaMenu: () => [{ label: '🏝  Ilha: lugar e monitor', submenu: ilhaMenuItens(true) }] });
   createDeck();
   firstRunAutostart();
   phonebox.keepAlive();
@@ -631,7 +636,14 @@ app.whenReady().then(() => {
       'island:bebi': () => rotina.bebi(1),
       'island:foco': (cmd, min) => rotina.focoCmd(cmd, min),
       'island:lembrete': (op, a, b) => op === 'add' ? rotina.addLembrete(a, b) : rotina.delLembrete(a),
-      'island:rotina': () => openRotina()
+      'island:rotina': () => openRotina(),
+      // botão direito na ilha (ou no ⚙ dela): lugar, monitor, rotina, esconder
+      'island:menu': () => Menu.buildFromTemplate([
+        ...ilhaMenuItens(false),
+        { type: 'separator' },
+        { label: 'Configurar água, olhos e lembretes…', click: openRotina },
+        { label: 'Esconder a ilha', click: () => { config.settings.ilhaOculta = true; saveConfig(); island.setHidden(true); updateTrayMenu(); } }
+      ]).popup({ window: island.window() || undefined })
     }
   });
   tray = new Tray(nativeImage.createFromPath(phonebox.appIcon()).resize({ width: 16, height: 16 }));

@@ -30,7 +30,9 @@ $('pill').onclick = () => window.deck.islandOpen(st.page);
 $('pill').addEventListener('mouseenter', () => window.deck.islandMouse(true));
 $('pill').addEventListener('mouseleave', () => window.deck.islandMouse(false));
 $('bFechar').onclick = () => window.deck.islandClose();
-$('bRotina').onclick = () => window.deck.islandRotina();
+// ⚙ e botão direito em qualquer parte da ilha abrem o menu dela (lugar, monitor, rotina, esconder)
+$('bRotina').onclick = () => window.deck.islandMenu();
+document.addEventListener('contextmenu', (e) => { e.preventDefault(); window.deck.islandMenu(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.deck.islandClose(); });
 // roda do mouse troca de página
 let rodaTrava = 0;
