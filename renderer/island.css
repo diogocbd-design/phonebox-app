@@ -60,7 +60,10 @@ header b { font-size: 14px; }
 .ilha button.pri:hover { background: #fff; }
 .ilha button.grande-bt { border-radius: 999px; padding: 12px 26px; font-size: 15px; font-weight: 700; }
 
-.copos { display: flex; gap: 8px; flex: 1; justify-content: center; }
+.copos { display: grid; grid-template-columns: repeat(10, 22px); gap: 8px; flex: 1; justify-content: center; align-content: center; }
+.copos.muitos { gap: 5px 8px; }
+.copos.muitos .copo { height: 20px; }
+#aS { white-space: nowrap; }
 .copo { width: 22px; height: 30px; border-radius: 3px 3px 8px 8px; border: 2px solid rgba(255,255,255,.25); position: relative; overflow: hidden; }
 .copo.cheio::after { content: ""; position: absolute; inset: 35% 0 0 0; background: #38bdf8; }
 

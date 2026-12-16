@@ -116,7 +116,8 @@ function desenha() {
   $('aN').textContent = a.copos ?? 0;
   const faltam = Math.max(0, (a.meta || 8) - (a.copos || 0));
   $('aS').textContent = `de ${a.meta || 8} copos · ${faltam ? 'faltam ' + ((faltam * (a.ml || 250)) / 1000).toLocaleString('pt-BR') + ' L' : 'meta batida 🎉'}`;
-  if (mudou('copos', [a.meta, a.copos])) $('aCopos').replaceChildren(...Array.from({ length: a.meta || 8 }, (_, k) => Object.assign(document.createElement('i'), { className: 'copo' + (k < a.copos ? ' cheio' : '') })));
+  if (mudou('copos', [a.meta, a.copos])) { const n = a.meta || 8; $('aCopos').style.gridTemplateColumns = `repeat(${Math.min(n, 10)}, 22px)`; $('aCopos').classList.toggle('muitos', n > 20); }
+  if (mudou('copos2', [a.meta, a.copos])) $('aCopos').replaceChildren(...Array.from({ length: a.meta || 8 }, (_, k) => Object.assign(document.createElement('i'), { className: 'copo' + (k < a.copos ? ' cheio' : '') })));
 
   // foco (botões; o tempo é do relógio)
   const total = (f.duracaoMin || 25) * 60000, rest = f.restanteMs ?? total;
