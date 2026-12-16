@@ -328,12 +328,20 @@ function setIlha(p) {
   island.reposition();
   updateTrayMenu();
 }
+// "Mostrar a ilha" sempre fecha e abre a ilha de novo: resolve quando ela some ou trava
+function mostrarIlha() {
+  config.settings.ilhaOculta = false; saveConfig();
+  island.setHidden(false); island.reset(); updateTrayMenu();
+}
+function esconderIlha() { config.settings.ilhaOculta = true; saveConfig(); island.setHidden(true); updateTrayMenu(); }
 // as mesmas opções aparecem na bandeja, no botão direito da ilha e no botão direito do painel
 function ilhaMenuItens(comMostrar) {
   const L = ilhaLugar();
   return [
-    ...(comMostrar ? [{ label: 'Mostrar a ilha', type: 'checkbox', checked: config.settings.ilhaOculta !== true,
-      click: (i) => { config.settings.ilhaOculta = !i.checked; saveConfig(); island.setHidden(!i.checked); updateTrayMenu(); } }, { type: 'separator' }] : []),
+    ...(comMostrar ? [
+      { label: config.settings.ilhaOculta === true ? '🏝  Mostrar a ilha' : '🔄  Mostrar a ilha (reinicia)', click: mostrarIlha },
+      ...(config.settings.ilhaOculta === true ? [] : [{ label: 'Esconder a ilha', click: esconderIlha }]),
+      { type: 'separator' }] : []),
     { label: '⬆  No topo da tela', type: 'radio', checked: L.lugar !== 'baixo', click: () => setIlha({ lugar: 'topo' }) },
     { label: '⬇  Embaixo, acima da barra de tarefas', type: 'radio', checked: L.lugar === 'baixo', click: () => setIlha({ lugar: 'baixo' }) },
     { type: 'separator' },
@@ -642,7 +650,8 @@ app.whenReady().then(() => {
         ...ilhaMenuItens(false),
         { type: 'separator' },
         { label: 'Configurar água, olhos e lembretes…', click: openRotina },
-        { label: 'Esconder a ilha', click: () => { config.settings.ilhaOculta = true; saveConfig(); island.setHidden(true); updateTrayMenu(); } }
+        { label: '🔄  Reiniciar a ilha', click: mostrarIlha },
+        { label: 'Esconder a ilha', click: esconderIlha }
       ]).popup({ window: island.window() || undefined })
     }
   });

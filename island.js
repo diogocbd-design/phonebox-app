@@ -58,11 +58,10 @@ function create() {
   win.webContents.on('did-finish-load', () => { place(mode); send(); lerDados(true); if (!busy && !hiddenByUser) win.showInactive(); });
   win.on('blur', () => { if (mode === 'open' && !current) setMode('pill'); }); // clicou fora: recolhe
   win.setIgnoreMouseEvents(true, { forward: true }); // recolhida: só o entalhe recebe clique, o resto passa para trás
-  win.on('closed', () => { win = null; });
-  const reposiciona = () => place(mode);
-  screen.on('display-metrics-changed', reposiciona);
-  screen.on('display-added', reposiciona);
-  screen.on('display-removed', reposiciona);
+  // se a janela morrer sozinha (travou, fechou), nasce de novo
+  const w = win; // só mexe em "win" se ainda for esta janela (no reinício a velha fecha depois da nova nascer)
+  w.webContents.on('render-process-gone', () => { if (!stopped && win === w) setTimeout(reset, 500); });
+  w.on('closed', () => { if (win !== w) return; win = null; if (!stopped) setTimeout(() => { if (!win) reset(); }, 1000); });
   return win;
 }
 
@@ -195,6 +194,17 @@ function setHidden(h) {
   if (h && !current && mode === 'pill') win.hide();
   else if (!h && !busy) win.showInactive();
 }
+/** Fecha e abre a ilha do zero (para quando ela some ou trava). Um aviso que estava aberto volta para a fila. */
+function reset() {
+  if (stopped) return;
+  clearTimeout(hideTimer);
+  if (current) { queue.unshift(current); current = null; }
+  const velha = win; win = null;
+  try { if (velha && !velha.isDestroyed()) velha.destroy(); } catch {}
+  mode = 'pill';
+  create();
+  setTimeout(pump, 1500); // depois que a página nova carregar
+}
 /** Muda o lugar (topo/baixo) ou o monitor na hora. */
 function reposition() { place(mode); send(); }
 
@@ -204,6 +214,10 @@ function start(opts) {
   getPlace = opts.place || getPlace;
   hiddenByUser = !!opts.hidden;
   create();
+  const reposiciona = () => place(mode);
+  screen.on('display-metrics-changed', reposiciona);
+  screen.on('display-added', reposiciona);
+  screen.on('display-removed', reposiciona);
   watchFullscreen();
   ipcMain.handle('island:open', (_e, pg) => setMode('open', pg, true));
   ipcMain.handle('island:close', () => { if (current) answer(current.id, 'timeout'); else setMode('pill'); });
@@ -219,4 +233,4 @@ function start(opts) {
 
 function stop() { stopped = true; try { watcher && watcher.kill(); } catch {} }
 
-module.exports = { start, stop, notify, answer, isShowing, fullscreenBusy, refresh, setHidden, reposition, displays, window: () => (win && !win.isDestroyed() ? win : null) };
+module.exports = { start, stop, notify, answer, isShowing, fullscreenBusy, refresh, setHidden, reset, reposition, displays, window: () => (win && !win.isDestroyed() ? win : null) };
